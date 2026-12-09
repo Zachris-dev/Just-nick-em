@@ -17,6 +17,8 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
     private final List<FleetMemberAPI> pool;
     private final FleetMemberPickerListener listener;
     private final Map<FleetMemberAPI,ButtonAPI> buttons=new LinkedHashMap<>();
+    private final Map<FleetMemberAPI,CustomPanelAPI> icons=new LinkedHashMap<>();
+    private PositionAPI viewport;
     private FleetMemberAPI selected;
     private boolean finished;
     private JneShipPicker(InteractionDialogAPI dialog,boolean recovery,List<FleetMemberAPI> pool,FleetMemberPickerListener listener) {
@@ -28,11 +30,17 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
     @Override public void createCustomDialog(CustomPanelAPI panel,CustomDialogCallback callback) {
         float width=panel.getPosition().getWidth()-20f, height=panel.getPosition().getHeight()-8f;
         TooltipMakerAPI list=panel.createUIElement(width,height,true);
+        viewport=list.getPosition();
         list.addPara(recovery?"Select one transport to load. Its cargo capacity will be occupied.":"Select one loaded transport. The selected ship will be dismantled.",0f);
         Color base=Misc.getBasePlayerColor(), dark=Misc.getDarkPlayerColor(), bright=Misc.getBrightPlayerColor();
         for(FleetMemberAPI ship:pool) {
             // Use the game's ship-list icon renderer rather than a texture approximation.
-            list.addShipList(1,1,64f,base,Collections.singletonList(ship),8f);
+            CustomPanelAPI icon=panel.createCustomPanel(76f,72f,null);
+            TooltipMakerAPI picture=icon.createUIElement(76f,72f,false);
+            picture.addShipList(1,1,64f,base,Collections.singletonList(ship),0f);
+            icon.addUIElement(picture).inTL(0f,0f);
+            list.addCustom(icon,8f);
+            icons.put(ship,icon);
             int s=ship.getVariant().getSMods().size(), d=DModManager.getNumDMods(ship.getVariant());
             Payload p=JneTransport.carried(ship.getVariant());
             String detail=recovery?String.format(Locale.ROOT,"%.0f cargo capacity",(float)ship.getCargoCapacity()):p==null?"No payload":p.label;
@@ -70,5 +78,17 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
     @Override public void positionChanged(PositionAPI position){}
     @Override public void renderBelow(float alphaMult){}
     @Override public void render(float alphaMult){}
-    @Override public void processInput(List<InputEventAPI> events){}
+    @Override public void processInput(List<InputEventAPI> events){
+        if(finished || viewport==null) return;
+        for(InputEventAPI event:events) {
+            if(event.isConsumed() || !event.isLMBDownEvent() || !viewport.containsEvent(event)) continue;
+            for(Map.Entry<FleetMemberAPI,CustomPanelAPI> e:icons.entrySet()) {
+                if(e.getValue().getPosition().containsEvent(event)) {
+                    buttonPressed(e.getKey());
+                    event.consume();
+                    break;
+                }
+            }
+        }
+    }
 }

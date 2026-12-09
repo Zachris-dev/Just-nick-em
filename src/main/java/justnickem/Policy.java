@@ -29,6 +29,10 @@ public final class Policy {
     public static boolean canDeploySolar(Payload p, boolean existing, boolean hot, boolean poorLight, boolean agriculture) {
         return p!=null && p.solar() && !existing && (agriculture || p.shades() && hot || p.mirrors() && poorLight);
     }
+    public static float payloadHullMultiplier(String marker) {
+        for(Payload p:Payload.values()) if(p.marker.equals(marker)) return p.solar()?0.5f:0.8f;
+        return 1f;
+    }
     public static int foodBonus(Payload p) { return p==null || !p.solar()?0:p==Payload.MIXED?2:1; }
     public static Payload missingSolar(Payload existing,Payload carried) {
         if(existing==null || !existing.solar() || carried==null || !carried.solar()) return null;

@@ -37,6 +37,8 @@ public class PolicyTest {
             check(!Policy.eligible(required-0.01f,required,false,false,false,false),"just below threshold");
             check(Policy.eligible(required,required,false,false,false,false),"exact payload threshold");
         }
+        for(Payload p:Payload.values()) check(Policy.payloadHullMultiplier(p.marker)==(p.solar()?0.5f:0.8f),"payload hull multiplier");
+        check(Policy.payloadHullMultiplier("unknown")==1f,"unknown marker no hull penalty");
         for(Payload first:new Payload[]{Payload.MIRROR,Payload.SHADE,Payload.MIXED}) {
             check(Policy.foodBonus(first)==(first==Payload.MIXED?2:1),"food subtype");
             for(Payload carried:Payload.values()) {

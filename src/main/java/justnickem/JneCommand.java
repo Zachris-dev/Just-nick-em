@@ -105,7 +105,7 @@ public final class JneCommand extends BaseCommandPlugin {
             if(p==null) return false;
             PlanetAPI parent=JneSolar.planet(target);
             dialog.getTextPanel().addPara("Recover: dismantle the entire "+p.label+(parent==null?"":" around "+parent.getName())+" and load it onto a transport. "+
-                recoveryExplanation(target)+" Its cargo capacity will be occupied until the ship is sacrificed to deploy the installation.");
+                recoveryExplanation(target)+" Its cargo capacity will be occupied and maximum hull points reduced by "+(p.solar()?50:20)+"% until the ship is sacrificed to deploy the installation.");
             return true;
         }
         if("describeDeployment".equals(action)) {
