@@ -2,7 +2,7 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.2.4'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.2.5'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==800
 assert settings['jneSolarTransportCapacity']==2000
@@ -18,8 +18,10 @@ assert len(rows)==6 and len({r['id'] for r in rows})==6
 assert all(None not in r and r['hidden']=='TRUE' and r['hiddenEverywhere']=='FALSE' for r in rows)
 with (mod/'data/campaign/rules.csv').open() as f:
     rules=list(csv.DictReader(f))
-assert len(rules)==17 and all(None not in r for r in rules)
+assert len(rules)==13 and all(None not in r for r in rules)
 assert len({r['id'] for r in rules})==len(rules)
+assert {r['trigger'] for r in rules if 'componentRecoveryOption' in r['script']}=={'StellarMirrorOptions','StellarShadeOptions'}
+assert all('%' not in r['desc'] and ('fatally compromised' in r['desc'] or 'not long for this galaxy' in r['desc']) for r in rows)
 for r in rules:
     if r['options']:
         assert len(r['options'].split(':')[-1].split())>2

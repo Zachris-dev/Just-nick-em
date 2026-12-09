@@ -12,11 +12,7 @@ jne_planetRecoverNoShip,DisableIndividualOptions,JneCommand planetNoTransport,Jn
 jne_planetRecoverHostile,DisableIndividualOptions,"JneCommand planetRecoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
 jne_planetDeployBlocked,DisableIndividualOptions,JneCommand planetDeployBlocked,JneCommand explainSolarBlock,,,
-jne_componentRecoverOpt,COB_AddOptions,JneCommand componentRecoverable,JneCommand describeRecovery,,28:jne_recover:Dismantle entire orbital solar array for transport,
-jne_componentRecoverNoShip,COB_DisableIndividualOptions,JneCommand componentNoTransport,JneCommand explainRecoveryBlock,,,
-jne_componentRecoverHostile,COB_DisableIndividualOptions,"JneCommand componentRecoverable
-HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
-jne_componentPlanetRecoverOpt,PopulateOptions,JneCommand componentRecoverable,JneCommand describeRecovery,,28:jne_recover:Dismantle entire orbital solar array for transport,
-jne_componentPlanetRecoverNoShip,DisableIndividualOptions,JneCommand componentNoTransport,JneCommand explainRecoveryBlock,,,
-jne_componentPlanetRecoverHostile,DisableIndividualOptions,"JneCommand componentRecoverable
-HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
+jne_mirrorRecoverOpt,StellarMirrorOptions,JneCommand componentRecoverable,"JneCommand componentRecoveryOption
+JneCommand describeRecovery",,,
+jne_shadeRecoverOpt,StellarShadeOptions,JneCommand componentRecoverable,"JneCommand componentRecoveryOption
+JneCommand describeRecovery",,,

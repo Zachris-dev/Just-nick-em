@@ -130,6 +130,18 @@ public final class JneCommand extends BaseCommandPlugin {
         }
         if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && !JneSolar.component(target) && recoverable(target);
         if("componentRecoverable".equals(action)) return JneSolar.component(target) && recoverable(target);
+        if("componentRecoveryOption".equals(action)) {
+            if(!JneSolar.component(target) || !recoverable(target)) return false;
+            dialog.getOptionPanel().addOption("Dismantle entire orbital solar array for transport","jne_recover");
+            if(new com.fs.starfarer.api.impl.campaign.rulecmd.HostileFleetNearbyAndAware().execute(ruleId,dialog,Collections.emptyList(),memoryMap)) {
+                dialog.getOptionPanel().setEnabled("jne_recover",false);
+                dialog.getOptionPanel().setTooltip("jne_recover","A hostile fleet is nearby and aware of you.");
+            } else if(pool(target,true).isEmpty()) {
+                dialog.getOptionPanel().setEnabled("jne_recover",false);
+                dialog.getOptionPanel().setTooltip("jne_recover",recoveryExplanation(target));
+            }
+            return true;
+        }
         if("componentNoTransport".equals(action)) return JneSolar.component(target) && recoverable(target) && pool(target,true).isEmpty();
         if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
         if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload();

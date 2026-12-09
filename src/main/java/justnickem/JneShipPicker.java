@@ -30,13 +30,28 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
     @Override public void createCustomDialog(CustomPanelAPI panel,CustomDialogCallback callback) {
         float width=panel.getPosition().getWidth()-20f, height=panel.getPosition().getHeight()-8f;
         TooltipMakerAPI list=panel.createUIElement(width,height,true);
-        viewport=list.getPosition();
+        list.setForceProcessInput(true);
+        viewport=panel.getPosition();
         list.addPara(recovery?"Select one transport to load. Its cargo capacity will be occupied.":"Select one loaded transport. The selected ship will be dismantled.",0f);
         Color base=Misc.getBasePlayerColor(), dark=Misc.getDarkPlayerColor(), bright=Misc.getBrightPlayerColor();
         for(FleetMemberAPI ship:pool) {
             // Use the game's ship-list icon renderer rather than a texture approximation.
-            CustomPanelAPI icon=panel.createCustomPanel(76f,72f,null);
+            // Route clicks at the child panel too: the scrollable tooltip can consume
+            // an event before the outer custom-dialog plugin sees it.
+            CustomPanelAPI icon=panel.createCustomPanel(76f,72f,new BaseCustomUIPanelPlugin() {
+                private PositionAPI position;
+                @Override public void positionChanged(PositionAPI p) { position=p; }
+                @Override public void processInput(List<InputEventAPI> events) {
+                    if(finished || position==null || viewport==null) return;
+                    for(InputEventAPI event:events)
+                        if(event.isLMBDownEvent() && viewport.containsEvent(event) && position.containsEvent(event)) {
+                            JneShipPicker.this.buttonPressed(ship);
+                            event.consume();
+                        }
+                }
+            });
             TooltipMakerAPI picture=icon.createUIElement(76f,72f,false);
+            picture.setForceProcessInput(true);
             picture.addShipList(1,1,64f,base,Collections.singletonList(ship),0f);
             icon.addUIElement(picture).inTL(0f,0f);
             list.addCustom(icon,8f);
@@ -81,7 +96,7 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
     @Override public void processInput(List<InputEventAPI> events){
         if(finished || viewport==null) return;
         for(InputEventAPI event:events) {
-            if(event.isConsumed() || !event.isLMBDownEvent() || !viewport.containsEvent(event)) continue;
+            if(!event.isLMBDownEvent() || !viewport.containsEvent(event)) continue;
             for(Map.Entry<FleetMemberAPI,CustomPanelAPI> e:icons.entrySet()) {
                 if(e.getValue().getPosition().containsEvent(event)) {
                     buttonPressed(e.getKey());

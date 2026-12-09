@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5 — tooltip and interaction fixes
+- Narrative descriptions and explicit tooltip effects for all six payloads; avoid raw percent formatting, handle Codex without a ship.
+- Attach direct array recovery to native RC10 StellarMirrorOptions and StellarShadeOptions triggers.
+- Route icon clicks through child panels and scrollable list; retain text selection.
+
 ## 0.2.4 — transport integrity and selection
 - Payload hullmods reduce maximum hull by 20% for objectives, 50% for solar arrays.
 - Click a ship icon or its text control to select the transport.
