@@ -1,0 +1,4 @@
+build/
+dist/
+*.jar
+!mod/just_nick_em/jars/*.jar
