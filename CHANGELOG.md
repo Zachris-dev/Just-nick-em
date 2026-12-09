@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — staged arrays and interaction improvements
+- Restore descriptive planetary and Domain menus; keep dialog controls concise.
+- Recover entire arrays via direct component or planet interaction; deploy only on planet.
+- Player-deployed single arrays +1 food, mixed +2; upgrade when missing part adds benefit; preserve Domain effects.
+- Native ship-list renderer with explicit S/D counts and capacity/payload in custom single-selection dialog.
+
 ## 0.2.2 — payload persistence investigation
 - Mark loaded variants REFIT; make hidden permanent payload mods applicable but non-manually installable/removable.
 - Verify actual permanent marker and cargo penalty before removing source and at commit, rollback on failure; log transport state.

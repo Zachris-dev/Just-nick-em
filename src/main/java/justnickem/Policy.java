@@ -29,6 +29,15 @@ public final class Policy {
     public static boolean canDeploySolar(Payload p, boolean existing, boolean hot, boolean poorLight, boolean agriculture) {
         return p!=null && p.solar() && !existing && (agriculture || p.shades() && hot || p.mirrors() && poorLight);
     }
+    public static int foodBonus(Payload p) { return p==null || !p.solar()?0:p==Payload.MIXED?2:1; }
+    public static Payload missingSolar(Payload existing,Payload carried) {
+        if(existing==null || !existing.solar() || carried==null || !carried.solar()) return null;
+        return solarType(carried.mirrors()&&!existing.mirrors(),carried.shades()&&!existing.shades());
+    }
+    public static boolean canCompleteSolar(Payload existing,Payload carried,boolean hot,boolean light,boolean agriculture) {
+        Payload missing=missingSolar(existing,carried);
+        return missing!=null && (agriculture || missing.shades()&&hot || missing.mirrors()&&light);
+    }
     public static boolean suppresses(Payload p, String id) {
         return p!=null && p.solar() && (p.shades() && "hot".equals(id) || p.mirrors() && "poor_light".equals(id));
     }
