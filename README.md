@@ -40,3 +40,28 @@ Interact with the planet (or its array component if selectable). An operational 
 Combat damage to carried infrastructure, replacement with a destroyed-payload D-mod, and restoration removing the cargo penalty. Not implemented in 0.2.
 
 When a solar payload is carried, unsuitable planet deployment options remain visible but disabled, with a reason tooltip (including the name of a moon blocking orbital clearance). Verify the tooltip and enabled/disabled states in-game.
+
+## Development test systems (new campaign only)
+
+Use the **TEST_SYSTEMS** ZIP in place of the ordinary ZIP (same mod ID; do not install both). Alternatively set `jneGenerateTestSystems` to true in the installed mod's data/config/settings.json before creating a new game. Existing saves are not modified; use a fresh campaign. Normal packages default to false.
+
+Two uninhabited systems are generated after procedural generation, in the nearest available non-overlapping positions around Corvus (fallback: sector centre). They have hyperspace entry/exit points, cleared immediate hyperspace approaches, fully surveyed planets, and no active economy markets. Find **JNE Recovery Range** and **JNE Deployment Range** on the sector map. Bring an eligible freighter for each recovery and another ship to serve as flagship. Use a pre-recovery save for repeated or alternative tests.
+
+Recovery Range:
+- Source - Mirror: intact three-mirror array, Poor Light.
+- Source - Shade: intact shade array, Hot.
+- Source - Mixed: intact mirror/shade array, Hot, Poor Light, Rich Farmland and High Gravity.
+- Source - Destroyed Array: visible mirror/shade wreckage, Hot and Poor Light, no Solar Array condition; cannot recover.
+
+Deployment Range (M/S/X = mirror/shade/mixed payload):
+- Target - Hot Only: S/X only.
+- Target - Poor Light Only: M/X only.
+- Target - Hot and Poor Light: all, with selective suppression; High Gravity must remain.
+- Target - No Benefit: Cold and High Gravity; none.
+- Target - Poor/Adequate/Rich/Bountiful Farmland: all; +2 food once farmed.
+- Target - Aquaculture: Water-covered Surface; all, +2 food with aquaculture.
+- Target - Insufficient Clearance: Hot and Poor Light but Clearance Test Moon orbits too close; all rejected with tooltip naming the moon.
+- Target - Extreme Heat: Very Hot; none.
+- Clearance Test Moon itself: moon deployment unsupported.
+
+Test systems deliberately grant no ships, resources, colonies or special starts. Test system map placement and campaign generation must still be verified in the live game.

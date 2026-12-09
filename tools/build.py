@@ -52,3 +52,20 @@ with zipfile.ZipFile(out) as z:
     assert 'just_nick_em/mod_info.json' in z.namelist()
     assert 'just_nick_em/jars/just_nick_em.jar' in z.namelist()
 print(out)
+
+# Test variant differs ONLY by an opt-in new-game generation setting.
+test_out=out.with_name('just_nick_em-0.2.0_TEST_SYSTEMS_for_0.98.5a-RC10.zip')
+setting_rel='just_nick_em/data/config/settings.json'
+with zipfile.ZipFile(out) as normal, zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as test:
+    for item in normal.infolist():
+        content=normal.read(item.filename)
+        if item.filename==setting_rel:
+            config=json.loads(content)
+            assert config['jneGenerateTestSystems'] is False
+            config['jneGenerateTestSystems']=True
+            content=(json.dumps(config,indent=2)+'\n').encode()
+        test.writestr(item,content)
+with zipfile.ZipFile(test_out) as test:
+    assert test.testzip() is None
+    assert json.loads(test.read(setting_rel))['jneGenerateTestSystems'] is True
+print(test_out)
