@@ -105,7 +105,7 @@ public final class JneCommand extends BaseCommandPlugin {
             if(p==null) return false;
             PlanetAPI parent=JneSolar.planet(target);
             dialog.getTextPanel().addPara("Recover: dismantle the entire "+p.label+(parent==null?"":" around "+parent.getName())+" and load it onto a transport. "+
-                recoveryExplanation(target)+" Its cargo capacity will be occupied and maximum hull points reduced by "+(p.solar()?50:20)+"% until the ship is sacrificed to deploy the installation.");
+                recoveryExplanation(target)+" Its cargo capacity will be occupied and maximum hull points reduced by "+(p.solar()?50:20)+" percent until the ship is sacrificed to deploy the installation.");
             return true;
         }
         if("describeDeployment".equals(action)) {
@@ -133,10 +133,7 @@ public final class JneCommand extends BaseCommandPlugin {
         if("componentRecoveryOption".equals(action)) {
             if(!JneSolar.component(target) || !recoverable(target)) return false;
             dialog.getOptionPanel().addOption("Dismantle entire orbital solar array for transport","jne_recover");
-            if(new com.fs.starfarer.api.impl.campaign.rulecmd.HostileFleetNearbyAndAware().execute(ruleId,dialog,Collections.emptyList(),memoryMap)) {
-                dialog.getOptionPanel().setEnabled("jne_recover",false);
-                dialog.getOptionPanel().setTooltip("jne_recover","A hostile fleet is nearby and aware of you.");
-            } else if(pool(target,true).isEmpty()) {
+            if(pool(target,true).isEmpty()) {
                 dialog.getOptionPanel().setEnabled("jne_recover",false);
                 dialog.getOptionPanel().setTooltip("jne_recover",recoveryExplanation(target));
             }
