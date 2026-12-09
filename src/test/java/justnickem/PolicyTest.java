@@ -29,6 +29,14 @@ public class PolicyTest {
         check(!Policy.eligible(900,800,false,false,true,false),"special hull");
         check(!Policy.eligible(900,800,false,false,false,true),"already loaded");
         check(!Policy.eligible(Float.NaN,800,false,false,false,false),"invalid cargo");
+        for(Payload p:Payload.values()) {
+            int required=Policy.requiredCapacity(p,800,2000);
+            check(required==(p.solar()?2000:800),"payload-specific capacity");
+            check(Policy.eligible(2000,required,false,false,false,false),"pristine Atlas");
+            check(Policy.eligible(1500,required,false,false,false,false)==!p.solar(),"compromised Atlas");
+            check(!Policy.eligible(required-0.01f,required,false,false,false,false),"just below threshold");
+            check(Policy.eligible(required,required,false,false,false,false),"exact payload threshold");
+        }
         check(Policy.solarType(false,false)==null,"no pieces");
         check(Policy.solarType(true,false)==Payload.MIRROR,"mirror subtype");
         check(Policy.solarType(false,true)==Payload.SHADE,"shade subtype");

@@ -32,6 +32,9 @@ public final class Policy {
     public static boolean suppresses(Payload p, String id) {
         return p!=null && p.solar() && (p.shades() && "hot".equals(id) || p.mirrors() && "poor_light".equals(id));
     }
+    public static int requiredCapacity(Payload payload,int infrastructure,int solar) {
+        return payload==null?0:payload.solar()?solar:infrastructure;
+    }
     public static boolean eligible(float cargo, int required, boolean flagship, boolean officer, boolean special, boolean loaded) {
         return required>0 && cargo>=required && !flagship && !officer && !special && !loaded;
     }
