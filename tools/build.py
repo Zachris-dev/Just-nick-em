@@ -1,5 +1,5 @@
 """Build the installable ZIP. Pass the real RC10 starsector-core directory to verify against the game."""
-import argparse,pathlib,subprocess,shutil,zipfile,os,csv,json
+import argparse,pathlib,subprocess,shutil,zipfile,os,csv,json,re
 root=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--game-core',type=pathlib.Path,required=True)
@@ -38,11 +38,21 @@ with (stage/'data/campaign/market_conditions.csv').open('w',encoding='utf-8',new
     writer=csv.DictWriter(f,fieldnames=fields)
     writer.writeheader()
     writer.writerow(solar)
-(stage/'jars').mkdir()
+# Resolve icon paths from the actual vanilla entity/condition records, not guessed names.
+# Reference installed artwork only; do not copy any game sprites into the mod.
+entity_source=next((x for x in [a.game_core/'data/config/custom_entities.json',a.game_core.parent/'data/config/custom_entities.json'] if x.is_file()),None)
+if entity_source is None: raise SystemExit('Vanilla custom_entities.json required for payload icons')
+entity_text=entity_source.read_text(encoding='utf-8-sig',errors='replace')
+def entity_icon(entity):
+    match=re.search(r'^\s*"'+re.escape(entity)+r'"\s*:\s*\{',entity_text,re.M)
+    if not match: raise SystemExit('Missing vanilla entity '+entity)
+    # The icon is a top-level property, before any nested objects.
+    block=entity_text[match.end():]
+    end=re.search(r'^\s*\},?\s*(?:#.*)?
 subprocess.run(['jar','cf',str(stage/'jars/just_nick_em.jar'),'-C',str(classes),'.'],check=True)
 shutil.copy2(root/'README.md',stage/'README.md')
 shutil.copy2(root/'LICENSE',stage/'LICENSE')
-out=root/'dist/just_nick_em-0.2.5_for_0.98.5a-RC10.zip'
+out=root/'dist/just_nick_em-0.2.6_for_0.98.5a-RC10.zip'
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(stage.rglob('*')):
@@ -66,7 +76,76 @@ shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
 subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
 shutil.copy2(root/'README.md',companion/'README.md')
 shutil.copy2(root/'LICENSE',companion/'LICENSE')
-test_out=out.with_name('just_nick_em_test_systems-0.2.5_for_0.98.5a-RC10.zip')
+test_out=out.with_name('just_nick_em_test_systems-0.2.6_for_0.98.5a-RC10.zip')
+with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(companion.rglob('*')):
+        if f.is_file(): z.write(f,f.relative_to(companion.parent))
+with zipfile.ZipFile(test_out) as test:
+    assert test.testzip() is None
+    assert all(n.startswith('just_nick_em_test_systems/') for n in test.namelist())
+    meta=json.loads(test.read('just_nick_em_test_systems/mod_info.json'))
+    assert meta['id']=='just_nick_em_test_systems'
+    assert meta['dependencies'][0]['id']=='just_nick_em'
+    assert 'just_nick_em_test_systems/jars/just_nick_em_test_systems.jar' in test.namelist()
+with zipfile.ZipFile(stage/'jars/just_nick_em.jar') as jar:
+    assert not any('TestSystems' in n or 'JneModPlugin' in n for n in jar.namelist())
+print(test_out)
+,block,re.M)
+    if end: block=block[:end.start()]
+    icon=re.search(r'^\s*"icon"\s*:\s*"([^"]+)"',block,re.M)
+    if not icon: raise SystemExit('No icon for '+entity)
+    return icon.group(1)
+icon_by_marker={
+    'jne_payload_comm_relay':entity_icon('comm_relay'),
+    'jne_payload_nav_buoy':entity_icon('nav_buoy'),
+    'jne_payload_sensor_array':entity_icon('sensor_array'),
+    'jne_payload_mirror_array':entity_icon('stellar_mirror'),
+    'jne_payload_shade_array':entity_icon('stellar_shade'),
+}
+solar_icons=[v for k,v in solar.items() if isinstance(v,str) and v.startswith('graphics/') and v.lower().endswith(('.png','.jpg','.jpeg'))]
+if not solar_icons: raise SystemExit('No vanilla solar condition icon')
+icon_by_marker['jne_payload_mixed_array']=solar.get('icon') or solar_icons[0]
+manifest=a.game_core/'jne-vanilla-assets.txt'
+available=set(manifest.read_text().splitlines()) if manifest.is_file() else set()
+for marker,icon in icon_by_marker.items():
+    if not (icon in available or (a.game_core/icon).is_file() or (a.game_core.parent/icon).is_file()):
+        raise SystemExit('Missing vanilla artwork '+marker+': '+icon)
+    print('Payload icon:',marker,icon)
+hullmods=stage/'data/hullmods/hull_mods.csv'
+with hullmods.open(newline='',encoding='utf-8') as f:
+    reader=csv.DictReader(f); hull_fields=reader.fieldnames; hull_rows=list(reader)
+for row in hull_rows: row['sprite']=icon_by_marker[row['id']]
+with hullmods.open('w',newline='',encoding='utf-8') as f:
+    writer=csv.DictWriter(f,fieldnames=hull_fields); writer.writeheader(); writer.writerows(hull_rows)
+(stage/'jars').mkdir()
+subprocess.run(['jar','cf',str(stage/'jars/just_nick_em.jar'),'-C',str(classes),'.'],check=True)
+shutil.copy2(root/'README.md',stage/'README.md')
+shutil.copy2(root/'LICENSE',stage/'LICENSE')
+out=root/'dist/just_nick_em-0.2.6_for_0.98.5a-RC10.zip'
+out.parent.mkdir(exist_ok=True)
+with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(stage.rglob('*')):
+        if f.is_file():z.write(f,f.relative_to(stage.parent))
+with zipfile.ZipFile(out) as z:
+    assert z.testzip() is None
+    assert 'just_nick_em/mod_info.json' in z.namelist()
+    assert 'just_nick_em/jars/just_nick_em.jar' in z.namelist()
+print(out)
+
+# Separate test-system companion, with its own mod ID, plugin and jar.
+companion_classes=root/'build/testsystems-classes'
+if companion_classes.exists(): shutil.rmtree(companion_classes)
+companion_classes.mkdir(parents=True)
+# Deliberately compile against game jars alone: no coupling to production Java classes.
+subprocess.run(['javac','--release','8','-cp',os.pathsep.join(map(str,jars)),'-d',str(companion_classes)]+[str(x) for x in (root/'src/testsystems/java').rglob('*.java')],check=True)
+companion=root/'build/stage/just_nick_em_test_systems'
+if companion.exists(): shutil.rmtree(companion)
+shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
+(companion/'jars').mkdir()
+subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
+shutil.copy2(root/'README.md',companion/'README.md')
+shutil.copy2(root/'LICENSE',companion/'LICENSE')
+test_out=out.with_name('just_nick_em_test_systems-0.2.6_for_0.98.5a-RC10.zip')
 with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(companion.rglob('*')):
         if f.is_file(): z.write(f,f.relative_to(companion.parent))

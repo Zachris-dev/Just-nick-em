@@ -2,6 +2,6 @@
   "ruleCommandPackages": [
     "justnickem"
   ],
-  "jneInfrastructureTransportCapacity": 800,
+  "jneInfrastructureTransportCapacity": 780,
   "jneSolarTransportCapacity": 2000
 }
