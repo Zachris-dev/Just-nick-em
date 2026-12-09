@@ -117,7 +117,7 @@ public final class SolarLifecycleTest {
             final String id="piece"+(++nextId);
             final SectorEntityToken[] focus={planet};
             final float[] orbital={0f,0f,0f};
-            SectorEntityToken e=proxy(SectorEntityToken.class,(p,m,a)->{
+            SectorEntityToken e=proxy(CustomCampaignEntityAPI.class,(p,m,a)->{
                 switch(m.getName()) {
                     case "getId": return id;
                     case "getCustomEntityType": return type;
