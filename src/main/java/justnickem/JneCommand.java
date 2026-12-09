@@ -58,6 +58,11 @@ public final class JneCommand extends BaseCommandPlugin {
         return Policy.requiredCapacity(p,Global.getSettings().getInt("jneInfrastructureTransportCapacity"),
             Global.getSettings().getInt("jneSolarTransportCapacity"));
     }
+    // Package-visible so the RC10 API-double suite can exercise the exact production filter.
+    boolean eligibleRecovery(FleetMemberAPI ship, Payload p) {
+        return Policy.eligible(ship.getCargoCapacity(),requiredCapacity(p),ship.isFlagship(),officer(ship),
+            ship.isStation()||ship.isFighterWing(),hasMarker(ship));
+    }
     private String recoveryExplanation(SectorEntityToken target) {
         return "Requires a non-flagship, unassigned transport with at least "+requiredCapacity(recoveryPayload(target))+
             " effective cargo capacity and no existing payload.";
@@ -69,11 +74,11 @@ public final class JneCommand extends BaseCommandPlugin {
         Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(recover && !recoverable(target)) return result;
         if(!recover && planet==null && (wanted==null || protectedTarget(target))) return result;
-        int required=requiredCapacity(wanted);
-        for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
+        List<FleetMemberAPI> members=fleet().getMembersListCopy();
+        if(!recover && members.size()<=1) return result;
+        for(FleetMemberAPI ship:members) {
             if(recover) {
-                if(Policy.eligible(ship.getCargoCapacity(),required,ship.isFlagship(),officer(ship),
-                    ship.isStation()||ship.isFighterWing(),hasMarker(ship))) result.add(ship);
+                if(eligibleRecovery(ship,wanted)) result.add(ship);
             } else if(!ship.isFlagship() && !officer(ship) && !ship.isStation() && !ship.isFighterWing()
                 && (planet!=null?JneSolar.deployable(planet,carried(ship)):Policy.canDeploy(wanted,carried(ship),false,true))) result.add(ship);
         }
@@ -87,6 +92,7 @@ public final class JneCommand extends BaseCommandPlugin {
         return false;
     }
     private String solarDeploymentExplanation(PlanetAPI planet) {
+        if(fleet().getMembersListCopy().size()<=1) return "You cannot sacrifice your last ship.";
         Set<String> reasons=new LinkedHashSet<String>();
         for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
             Payload p=carried(ship);
@@ -103,6 +109,34 @@ public final class JneCommand extends BaseCommandPlugin {
         if(dialog==null || params.isEmpty() || Global.getSector().getPlayerFleet()==null) return false;
         final SectorEntityToken target=dialog.getInteractionTarget();
         String action=params.get(0).getString(memoryMap);
+        // Rule text belongs in the interaction's dedicated text panel, not the buttons.
+        if("describeRecovery".equals(action)) {
+            Payload p=recoveryPayload(target);
+            if(p==null) return false;
+            dialog.getTextPanel().addPara("Recover: dismantle the "+p.label+" and load it onto a transport. "+
+                recoveryExplanation(target)+" Its cargo capacity will be occupied until the ship is sacrificed to deploy the installation.");
+            return true;
+        }
+        if("describeDeployment".equals(action)) {
+            PlanetAPI p=JneSolar.planet(target);
+            if(p!=null) {
+                if(!hasSolarPayload()) return false;
+                List<FleetMemberAPI> available=pool(target,false);
+                if(available.isEmpty()) dialog.getTextPanel().addPara("Deploy: "+solarDeploymentExplanation(p));
+                else {
+                    Set<Payload> types=new LinkedHashSet<Payload>();
+                    for(FleetMemberAPI ship:available) types.add(carried(ship));
+                    for(Payload type:types) dialog.getTextPanel().addPara("Deploy: "+type.label+" - "+JneSolar.benefits(p,type)+".");
+                    dialog.getTextPanel().addPara("The selected transport will be dismantled to install the array.");
+                }
+            } else {
+                Payload type=Policy.makeshift(target.getCustomEntityType());
+                if(type==null || pool(target,false).isEmpty()) return false;
+                dialog.getTextPanel().addPara("Deploy: replace the makeshift installation with the transported Domain "+type.label+
+                    ". The selected transport will be dismantled.");
+            }
+            return true;
+        }
         if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target);
         if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
         if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload();
@@ -134,16 +168,10 @@ public final class JneCommand extends BaseCommandPlugin {
         }
         final PlanetAPI planet=JneSolar.planet(target);
         final Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
-        if(!recover && planet!=null) {
-            for(Payload p:Payload.values()) if(p.solar() && JneSolar.deployable(planet,p)) {
-                boolean available=false;
-                for(FleetMemberAPI s:choices) if(carried(s)==p) available=true;
-                if(available) dialog.getTextPanel().addPara(p.label+": "+JneSolar.benefits(planet,p)+".");
-            }
-        }
+
         dialog.showFleetMemberPickerDialog(
-            recover?"Load "+wanted.label+" (ship sacrificed on deployment)":planet!=null?"Sacrifice transport to deploy solar array":"Sacrifice transport to deploy "+wanted.label,
-            recover?"Dismantle and load":"Dismantle ship and deploy","Cancel",4,6,64f,true,false,choices,
+            recover?"Select transport": "Select transport to sacrifice",
+            recover?"Recover":"Deploy","Cancel",4,6,64f,true,false,choices,
             new FleetMemberPickerListener() {
                 @Override public void cancelledFleetMemberPicking() {}
                 @Override public void pickedFleetMembers(List<FleetMemberAPI> picked) {

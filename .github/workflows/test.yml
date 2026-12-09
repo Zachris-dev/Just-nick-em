@@ -44,17 +44,17 @@ jobs:
         run: python3 tools/build.py --game-core "$RUNNER_TEMP/game-core"
       - uses: actions/upload-artifact@v4
         with:
-          name: just_nick_em-0.2.0_for_0.98.5a-RC10
+          name: just_nick_em-0.2.1_for_0.98.5a-RC10
           path: |
-            dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip
-            dist/just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip
+            dist/just_nick_em-0.2.1_for_0.98.5a-RC10.zip
+            dist/just_nick_em_test_systems-0.2.1_for_0.98.5a-RC10.zip
           if-no-files-found: error
       - name: Create private development prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.2.0-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
+          tag=v0.2.1-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip dist/just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.2.0 — Starsector 0.98.5a-RC10" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Includes the normal mod and a separate optional Test Systems companion. Install both for a fresh test campaign."
+            gh release create "$tag" dist/just_nick_em-0.2.1_for_0.98.5a-RC10.zip dist/just_nick_em_test_systems-0.2.1_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.2.1 — Starsector 0.98.5a-RC10 (${GITHUB_SHA:0:7})" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Includes the 2,000 cargo limit, short dialog buttons, subtype-specific solar tooltips and separate optional Test Systems companion. Install both for a fresh test campaign."
           fi

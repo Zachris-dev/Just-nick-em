@@ -42,7 +42,7 @@ with (stage/'data/campaign/market_conditions.csv').open('w',encoding='utf-8',new
 subprocess.run(['jar','cf',str(stage/'jars/just_nick_em.jar'),'-C',str(classes),'.'],check=True)
 shutil.copy2(root/'README.md',stage/'README.md')
 shutil.copy2(root/'LICENSE',stage/'LICENSE')
-out=root/'dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip'
+out=root/'dist/just_nick_em-0.2.1_for_0.98.5a-RC10.zip'
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(stage.rglob('*')):
@@ -66,7 +66,7 @@ shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
 subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
 shutil.copy2(root/'README.md',companion/'README.md')
 shutil.copy2(root/'LICENSE',companion/'LICENSE')
-test_out=out.with_name('just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip')
+test_out=out.with_name('just_nick_em_test_systems-0.2.1_for_0.98.5a-RC10.zip')
 with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(companion.rglob('*')):
         if f.is_file(): z.write(f,f.relative_to(companion.parent))
