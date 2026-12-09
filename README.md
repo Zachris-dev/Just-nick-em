@@ -83,3 +83,5 @@ Payload hullmods reduce maximum hull points by 20% for Domain comm/nav/sensor an
 
 ### 0.2.5
 Payload descriptions use the user's narrative and explicit null-ship-safe tooltip effects. The direct mirror/shade menu uses the actual RC10 StellarMirrorOptions/StellarShadeOptions triggers, rather than COB or planet triggers. Component selection retains planet-side recovery and restrictions. The icon selection sends input through the scrollable list and its own child panel; text selection remains unchanged. Live tooltip/refit, codex and UI tests required. The reported crash's stack trace was not available.
+
+Crash log verification: `starsector.log` (current RC10 filename) showed `java.util.UnknownFormatConversionException: Conversion = '.'` from `String.format` in `StandardTooltipV2Expandable.addPara`, during Codex/refit tooltip generation. This matches the former raw `20%.` / `50%.` description strings. All payload description and effect paragraphs now avoid raw percent signs. The native hostile-fleet rule is invoked through the rule engine after adding the component recovery option, rather than as an unavailable Java class.

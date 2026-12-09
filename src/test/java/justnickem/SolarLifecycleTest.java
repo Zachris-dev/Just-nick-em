@@ -317,6 +317,7 @@ public final class SolarLifecycleTest {
                     return zero(m.getReturnType());
                 });
                 plugin.addPostDescriptionSection(tooltip,size,null,400f,true);
+                for(String paragraph:rendered) String.format(Locale.ROOT,paragraph);
                 String desc=String.join(" ",rendered);
                 check(desc.contains("zero") && desc.contains(type.solar()?"50 percent":"20 percent"),"codex no-ship tooltip "+type);
                 check(!plugin.hasSModEffect(),"no S-mod effect");
