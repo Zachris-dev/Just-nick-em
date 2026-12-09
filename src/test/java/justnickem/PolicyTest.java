@@ -5,6 +5,7 @@ public class PolicyTest {
     static void check(boolean b,String message){checks++; if(!b)throw new AssertionError(message);}
     public static void main(String[] args) {
         for(Payload p:Payload.values()) {
+            if(p.solar()) continue;
             check(Policy.domain(p.domain)==p,"domain");
             check(Policy.makeshift(p.makeshift)==p,"makeshift");
             check(Policy.domain(p.makeshift)==null,"not Domain");
@@ -28,6 +29,29 @@ public class PolicyTest {
         check(!Policy.eligible(900,800,false,false,true,false),"special hull");
         check(!Policy.eligible(900,800,false,false,false,true),"already loaded");
         check(!Policy.eligible(Float.NaN,800,false,false,false,false),"invalid cargo");
+        check(Policy.solarType(false,false)==null,"no pieces");
+        check(Policy.solarType(true,false)==Payload.MIRROR,"mirror subtype");
+        check(Policy.solarType(false,true)==Payload.SHADE,"shade subtype");
+        check(Policy.solarType(true,true)==Payload.MIXED,"mixed subtype");
+        for(Payload p:Payload.values()) if(p.solar()) {
+            check(Policy.canRecoverSolar(p,true,false,false,true),"operational array");
+            check(!Policy.canRecoverSolar(p,false,false,false,true),"destroyed array");
+            check(!Policy.canRecoverSolar(p,true,true,false,true),"inhabited array");
+            check(!Policy.canRecoverSolar(p,true,false,true,true),"protected array");
+            check(!Policy.canRecoverSolar(p,true,false,false,false),"stale array");
+            for(int mask=0;mask<8;mask++) {
+                boolean hot=(mask&1)!=0,light=(mask&2)!=0,food=(mask&4)!=0;
+                boolean expected=food || (p!=Payload.MIRROR && hot) || (p!=Payload.SHADE && light);
+                check(Policy.canDeploySolar(p,false,hot,light,food)==expected,"benefit matrix "+p+" "+mask);
+                check(!Policy.canDeploySolar(p,true,hot,light,food),"existing array");
+            }
+            check(Policy.suppresses(p,"hot")== (p!=Payload.MIRROR),"heat effect");
+            check(Policy.suppresses(p,"poor_light")== (p!=Payload.SHADE),"light effect");
+            for(String other:new String[]{"cold","very_hot","very_cold","darkness","high_gravity","farmland_rich"})
+                check(!Policy.suppresses(p,other),"unrelated condition "+other);
+            check(!Policy.canDeploy(p,p,false,true),"solar cannot upgrade objective");
+        }
+        check(!Policy.canRecoverSolar(null,true,false,false,true),"condition without pieces");
         int[] state={1,0,1,0}; // original, loaded, ship, destination
         Policy.Transaction tx=new Policy.Transaction();
         tx.step(()->state[1]++,()->state[1]--);

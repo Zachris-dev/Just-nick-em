@@ -4,6 +4,6 @@ jne_recoverNoShip,COB_DisableIndividualOptions,JneCommand noTransport,"SetEnable
 SetTooltip jne_recover ""Requires an unassigned non-flagship transport with sufficient cargo capacity.""",,,
 jne_recoverHostile,COB_DisableIndividualOptions,"JneCommand recoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
-jne_deployOpt,COB_AddOptions,JneCommand deployable,,,28:jne_deploy:Upgrade using recovered Domain-era equipment,
+jne_deployOpt,COB_AddOptions,JneCommand deployable,,,28:jne_deploy:Deploy recovered Domain-era equipment,
 jne_recoverSelected,DialogOptionSelected,$option == jne_recover,JneCommand recover,,,
 jne_deploySelected,DialogOptionSelected,$option == jne_deploy,JneCommand deploy,,,

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — orbital solar arrays
+- Recover intact mirror, shade and mixed arrays; restore underlying conditions and remove visuals.
+- Permanent subtype payload markers; no fleet-member ID dependency.
+- Benefit-gated deployment, selective suppression and native solar_array raid compatibility.
+- Policy matrix and engine acceptance checklist. RC10 integration pending.
+- Destroyed payload D-mod deferred to 0.3.0.
+
 ## 0.1.0 — initial development
 
 - Stable-location infrastructure recovery, dedicated transport and matching makeshift upgrade.
