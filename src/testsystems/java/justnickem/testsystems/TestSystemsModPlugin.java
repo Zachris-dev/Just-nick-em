@@ -8,4 +8,7 @@ public final class TestSystemsModPlugin extends BaseModPlugin {
     @Override public void onNewGameAfterProcGen() {
         JneTestSystems.generate(Global.getSector());
     }
+    @Override public void onGameLoad(boolean newGame) {
+        JneTestSystems.addLogisticsFixtures(Global.getSector());
+    }
 }

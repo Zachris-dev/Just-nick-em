@@ -5,6 +5,15 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.MarketConditionAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.DerelictShipEntityPlugin.DerelictShipData;
+import com.fs.starfarer.api.impl.campaign.ids.Entities;
+import com.fs.starfarer.api.impl.campaign.ids.HullMods;
+import com.fs.starfarer.api.impl.campaign.procgen.themes.BaseThemeGenerator;
+import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial.PerShipData;
+import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial.ShipCondition;
+import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial.ShipRecoverySpecialData;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.procgen.NebulaEditor;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
@@ -16,6 +25,7 @@ final class JneTestSystems {
     static final String SOURCES="JNE Recovery Range";
     static final String TARGETS="JNE Deployment Range";
     private static final String PREFIX="jne_test_";
+    private static final String FIXTURES_KEY="$jne_test_range_logistics_v1";
     private JneTestSystems() {}
     private enum Payload {
         MIRROR, SHADE, MIXED;
@@ -59,8 +69,66 @@ final class JneTestSystems {
         conditions(moon,Conditions.HIGH_GRAVITY);
         planet(target,star,"target_extreme","Target - Extreme Heat","barren",10,Conditions.VERY_HOT);
         finish(target);
+        addLogisticsFixtures(sector);
         Global.getLogger(JneTestSystems.class).info("JNE test systems created: "+SOURCES+" "+source.getLocation()
             +"; "+TARGETS+" "+target.getLocation());
+    }
+
+    /**
+     * Install the additional fixtures once, including in an older test campaign.
+     * Never create systems in an ordinary existing campaign, and never respawn used ships/objectives.
+     */
+    static void addLogisticsFixtures(SectorAPI sector) {
+        if(sector.getMemoryWithoutUpdate().getBoolean(FIXTURES_KEY)) return;
+        StarSystemAPI source=sector.getStarSystem(SOURCES), target=sector.getStarSystem(TARGETS);
+        if(source==null || target==null) return;
+        // These IDs also prevent duplicate installations if a test campaign is migrated more than once.
+        PlanetAPI[] planets=new PlanetAPI[4];
+        String[] keys={"source_mirror","source_shade","source_mixed","source_wreck"};
+        for(int i=0;i<keys.length;i++) {
+            SectorEntityToken e=source.getEntityById(PREFIX+keys[i]);
+            if(!(e instanceof PlanetAPI)) return;
+            planets[i]=(PlanetAPI)e;
+        }
+        objective(source,"source_relay",Entities.COMM_RELAY,0);
+        objective(source,"source_nav",Entities.NAV_BUOY,1);
+        objective(source,"source_sensor",Entities.SENSOR_ARRAY,2);
+        for(int i=0;i<3;i++) objective(target,"target_stable_"+(i+1),Entities.STABLE_LOCATION,i);
+        for(int i=0;i<planets.length;i++) atlas(source,planets[i],i,i==3);
+        sector.getMemoryWithoutUpdate().set(FIXTURES_KEY,true);
+        Global.getLogger(JneTestSystems.class).info("JNE test logistics fixtures added: three Domain objectives, three stable locations, four Atlas wrecks.");
+    }
+
+    private static void objective(StarSystemAPI system,String id,String type,int slot) {
+        if(system.getEntityById(PREFIX+id)!=null) return;
+        SectorEntityToken entity=system.addCustomEntity(PREFIX+id,null,type,"neutral");
+        entity.setCircularOrbitPointingDown(system.getStar(),45f+slot*120f,1500f,75f);
+    }
+
+    private static void atlas(StarSystemAPI system,PlanetAPI planet,int index,boolean damaged) {
+        String name="JNE Test Atlas "+(index+1)+(damaged?" - Compromised Storage":"");
+        // Use the stable fleet member ID to identify this specific fixture in the recovery payload.
+        String id=PREFIX+"atlas_"+(index+1);
+        if(Global.getSector().getMemoryWithoutUpdate().getBoolean("$"+id)) return;
+        ShipVariantAPI variant=Global.getSettings().getVariant("atlas_Standard").clone();
+        if(damaged) {
+            DModManager.setDHull(variant);
+            variant.addPermaMod(HullMods.COMP_STORAGE);
+        }
+        PerShipData ship=new PerShipData(variant,ShipCondition.PRISTINE,name,"independent",0f);
+        ship.addDmods=false;
+        ship.pruneWeapons=false;
+        ship.nameAlwaysKnown=true;
+        ship.fleetMemberId=id;
+        DerelictShipData params=new DerelictShipData(ship,false);
+        SectorEntityToken wreck=BaseThemeGenerator.addSalvageEntity(system,Entities.WRECK,"neutral",params);
+        wreck.setCircularOrbit(planet,90f,planet.getRadius()+650f,55f);
+        wreck.setDiscoverable(false);
+        ShipRecoverySpecialData recovery=new ShipRecoverySpecialData(null);
+        recovery.storyPointRecovery=false;
+        recovery.addShip(ship.clone());
+        Misc.setSalvageSpecial(wreck,recovery);
+        Global.getSector().getMemoryWithoutUpdate().set("$"+id,true);
     }
 
     private static Vector2f freeLocation(SectorAPI sector,Vector2f anchor) {

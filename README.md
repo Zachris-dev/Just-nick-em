@@ -43,15 +43,17 @@ When a solar payload is carried, unsuitable planet deployment options remain vis
 
 ## Development test systems (new campaign only)
 
-Install the ordinary Just Nick 'Em ZIP and the separate `just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip` into the mods directory. Enable both **Just Nick 'Em** and **Just Nick 'Em - Test Systems** in the launcher before creating a fresh campaign. The companion has its own ID (`just_nick_em_test_systems`), jar, and mod plugin, and declares a dependency on Just Nick 'Em. The normal mod contains no test-system generator or generation setting. Do not use the older alternative TEST_SYSTEMS ZIP. Existing saves are not modified by the generator. To play normally, leave the companion disabled when creating a new campaign; disabling it in an existing test campaign does not remove already generated systems.
+Install the ordinary Just Nick 'Em ZIP and the separate `just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip` into the mods directory. Enable both **Just Nick 'Em** and **Just Nick 'Em - Test Systems** in the launcher before creating a fresh campaign. The companion has its own ID (`just_nick_em_test_systems`), jar, and mod plugin, and declares a dependency on Just Nick 'Em. The normal mod contains no test-system generator or generation setting. Do not use the older alternative TEST_SYSTEMS ZIP. The generator never creates systems in existing saves. A one-time migration adds the logistics fixtures when loading an existing campaign that already has both JNE ranges; ordinary saves are untouched. To play normally, leave the companion disabled when creating a new campaign; disabling it in an existing test campaign does not remove already generated systems.
 
-Two uninhabited systems are generated after procedural generation, in the nearest available non-overlapping positions around Corvus (fallback: sector centre). They have hyperspace entry/exit points, cleared immediate hyperspace approaches, fully surveyed planets, and no active economy markets. Find **JNE Recovery Range** and **JNE Deployment Range** on the sector map. Bring an eligible freighter for each recovery and another ship to serve as flagship. Use a pre-recovery save for repeated or alternative tests.
+Two uninhabited systems are generated after procedural generation, in the nearest available non-overlapping positions around Corvus (fallback: sector centre). They have hyperspace entry/exit points, cleared immediate hyperspace approaches, fully surveyed planets, and no active economy markets. Find **JNE Recovery Range** and **JNE Deployment Range** on the sector map. Four recoverable Atlases are provided in the Recovery Range; bring sufficient crew, supplies and fuel, and keep another ship as flagship. Reload a pre-recovery save for more than four independent transport tests. Use a pre-recovery save for repeated or alternative tests.
 
 Recovery Range:
 - Source - Mirror: intact three-mirror array, Poor Light.
 - Source - Shade: intact shade array, Hot.
 - Source - Mixed: intact mirror/shade array, Hot, Poor Light, Rich Farmland and High Gravity.
 - Source - Destroyed Array: visible mirror/shade wreckage, Hot and Poor Light, no Solar Array condition; cannot recover.
+- One neutral Domain comm relay, nav buoy and sensor array orbit the star.
+- One recoverable Atlas orbits each source planet: three undamaged hulls and one with only Compromised Storage (at Source - Destroyed Array). The recovery data disables random additional D-mods and story-point recovery. The fourth Atlas still meets the 800 cargo threshold in vanilla.
 
 Deployment Range (M/S/X = mirror/shade/mixed payload):
 - Target - Hot Only: S/X only.
@@ -63,5 +65,6 @@ Deployment Range (M/S/X = mirror/shade/mixed payload):
 - Target - Insufficient Clearance: Hot and Poor Light but Clearance Test Moon orbits too close; all rejected with tooltip naming the moon.
 - Target - Extreme Heat: Very Hot; none.
 - Clearance Test Moon itself: moon deployment unsupported.
+- Three empty stable locations orbit the star. Build the matching makeshift installation using vanilla mechanics before upgrading it with a recovered Domain payload; direct deployment onto an empty stable location is not implemented.
 
-Test systems deliberately grant no ships, resources, colonies or special starts. Test system map placement and campaign generation must still be verified in the live game.
+Test systems grant no starting fleet ships, credits, resources, colonies or special starts; the four Atlases must be recovered in the range. Test system map placement and campaign generation must still be verified in the live game.
