@@ -2,6 +2,9 @@ package justnickem;
 
 import java.lang.reflect.*;
 import java.util.*;
+import java.awt.Color;
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
@@ -182,6 +185,8 @@ public final class SolarLifecycleTest {
         }
     }
     public static void main(String[] args) {
+        // Vanilla raid constructor reads UI colors from Global settings.
+        Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->m.getName().equals("getColor")?Color.WHITE:zero(m.getReturnType())));
         for(Payload type:Payload.values()) if(type.solar()) {
             Fixture f=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
             SectorEntityToken unrelated=f.piece("unrelated");
