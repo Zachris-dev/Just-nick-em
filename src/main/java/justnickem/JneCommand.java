@@ -12,8 +12,6 @@ import com.fs.starfarer.api.util.Misc.Token;
 import justnickem.Policy.Payload;
 
 public final class JneCommand extends BaseCommandPlugin {
-    private static final String PREFIX="$jne_payload_";
-    private MemoryAPI ledger() { return Global.getSector().getMemoryWithoutUpdate(); }
     private FleetDataAPI fleet() { return Global.getSector().getPlayerFleet().getFleetData(); }
     private boolean live(SectorEntityToken target) {
         return target!=null && target.getContainingLocation() instanceof StarSystemAPI &&
@@ -32,17 +30,26 @@ public final class JneCommand extends BaseCommandPlugin {
         return false;
     }
     private boolean recoverable(SectorEntityToken target) {
-        return live(target) && Policy.canRecover(Policy.domain(target.getCustomEntityType()), inhabited(target), protectedTarget(target), true);
+        return recoveryPayload(target)!=null;
+    }
+    private Payload recoveryPayload(SectorEntityToken target) {
+        if(!live(target)) return null;
+        PlanetAPI planet=JneSolar.planet(target);
+        if(planet!=null) return JneSolar.recoverable(planet,inhabited(planet));
+        Payload p=Policy.domain(target.getCustomEntityType());
+        return Policy.canRecover(p,inhabited(target),protectedTarget(target),true)?p:null;
     }
     private Payload carried(FleetMemberAPI ship) {
-        Object value=ledger().get(PREFIX+ship.getId());
-        if(!(value instanceof String)) return null;
-        Payload p=Policy.domain((String)value);
-        return p!=null && ship.getVariant().hasHullMod(p.marker)?p:null;
+        Payload found=null;
+        for(Payload p:Payload.values()) if(ship.getVariant().hasHullMod(p.marker)) {
+            if(found!=null) return null; // Reject ambiguous markers rather than guessing.
+            found=p;
+        }
+        return found;
     }
     private boolean hasMarker(FleetMemberAPI ship) {
         for(Payload p:Payload.values()) if(ship.getVariant().hasHullMod(p.marker)) return true;
-        return ledger().get(PREFIX+ship.getId())!=null;
+        return false;
     }
     private boolean officer(FleetMemberAPI ship) {
         return ship.getCaptain()!=null && !ship.getCaptain().isDefault();
@@ -50,16 +57,17 @@ public final class JneCommand extends BaseCommandPlugin {
     private List<FleetMemberAPI> pool(SectorEntityToken target, boolean recover) {
         List<FleetMemberAPI> result=new ArrayList<FleetMemberAPI>();
         if(!live(target)) return result;
-        Payload wanted=recover?Policy.domain(target.getCustomEntityType()):Policy.makeshift(target.getCustomEntityType());
+        PlanetAPI planet=JneSolar.planet(target);
+        Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(recover && !recoverable(target)) return result;
-        if(!recover && (wanted==null || protectedTarget(target))) return result;
+        if(!recover && planet==null && (wanted==null || protectedTarget(target))) return result;
         int required=Global.getSettings().getInt("jneInfrastructureTransportCapacity");
         for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
             if(recover) {
                 if(Policy.eligible(ship.getCargoCapacity(),required,ship.isFlagship(),officer(ship),
                     ship.isStation()||ship.isFighterWing(),hasMarker(ship))) result.add(ship);
             } else if(!ship.isFlagship() && !officer(ship) && !ship.isStation() && !ship.isFighterWing()
-                && Policy.canDeploy(wanted,carried(ship),false,true)) result.add(ship);
+                && (planet!=null?JneSolar.deployable(planet,carried(ship)):Policy.canDeploy(wanted,carried(ship),false,true))) result.add(ship);
         }
         return result;
     }
@@ -74,9 +82,17 @@ public final class JneCommand extends BaseCommandPlugin {
         final boolean recover="recover".equals(action);
         List<FleetMemberAPI> choices=pool(target,recover);
         if(choices.isEmpty()) { dialog.getTextPanel().addPara("No eligible transport. Unassign its officer and check cargo capacity."); return false; }
-        final Payload payload=recover?Policy.domain(target.getCustomEntityType()):Policy.makeshift(target.getCustomEntityType());
+        final PlanetAPI planet=JneSolar.planet(target);
+        final Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
+        if(!recover && planet!=null) {
+            for(Payload p:Payload.values()) if(p.solar() && JneSolar.deployable(planet,p)) {
+                boolean available=false;
+                for(FleetMemberAPI s:choices) if(carried(s)==p) available=true;
+                if(available) dialog.getTextPanel().addPara(p.label+": "+JneSolar.benefits(planet,p)+".");
+            }
+        }
         dialog.showFleetMemberPickerDialog(
-            recover?"Load "+payload.label+" (ship sacrificed on deployment)":"Sacrifice transport to deploy "+payload.label,
+            recover?"Load "+wanted.label+" (ship sacrificed on deployment)":planet!=null?"Sacrifice transport to deploy solar array":"Sacrifice transport to deploy "+wanted.label,
             recover?"Dismantle and load":"Dismantle ship and deploy","Cancel",4,6,64f,true,false,choices,
             new FleetMemberPickerListener() {
                 @Override public void cancelledFleetMemberPicking() {}
@@ -87,7 +103,9 @@ public final class JneCommand extends BaseCommandPlugin {
                         dialog.getTextPanel().addPara("The target or transport is no longer eligible."); return;
                     }
                     try {
-                        relocate(target,ship,payload,recover);
+                        Payload payload=recover?recoveryPayload(target):carried(ship);
+                        if(payload.solar()) relocateSolar(planet,ship,payload,recover);
+                        else relocate(target,ship,payload,recover);
                     } catch(RuntimeException e) {
                         Global.getLogger(JneCommand.class).error("Just Nick Em: relocation failed",e);
                         dialog.getTextPanel().addPara("Relocation failed. Check starsector.log and reload your pre-operation save if needed.");
@@ -102,7 +120,6 @@ public final class JneCommand extends BaseCommandPlugin {
     private void refresh(FleetMemberAPI ship) { ship.updateStats(); fleet().setSyncNeeded(); fleet().syncIfNeeded(); }
     private void relocate(final SectorEntityToken old,final FleetMemberAPI ship,final Payload payload,final boolean recover) {
         final LocationAPI loc=old.getContainingLocation();
-        final String key=PREFIX+ship.getId();
         final ShipVariantAPI previous=ship.getVariant();
         final List<SectorEntityToken> satellites=new ArrayList<SectorEntityToken>();
         for(SectorEntityToken e:loc.getAllEntities()) if(e!=old && e.getOrbitFocus()==old) satellites.add(e);
@@ -124,20 +141,20 @@ public final class JneCommand extends BaseCommandPlugin {
                 final ShipVariantAPI loaded=previous.clone();
                 loaded.addPermaMod(payload.marker);
                 tx.step(()->{ship.setVariant(loaded,false,true);refresh(ship);},()->{ship.setVariant(previous,false,true);refresh(ship);});
-                tx.step(()->ledger().set(key,payload.domain),()->ledger().unset(key));
             }
             tx.step(()->loc.removeEntity(old),()->{if(loc.getEntityById(old.getId())==null) loc.addEntity(old);});
             if(!recover) {
                 tx.step(()->{fleet().removeFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();},
                     ()->{if(!fleet().getMembersListCopy().contains(ship))fleet().addFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();});
-                tx.step(()->ledger().unset(key),()->ledger().set(key,payload.domain));
             }
             tx.commit();
         } catch(RuntimeException e) {
             try { tx.rollback(); } catch(RuntimeException rollback) { e.addSuppressed(rollback); }
             throw e;
         }
-        if(!recover) {
+        if(!recover) returnEquipment(ship,previous);
+    }
+    private void returnEquipment(FleetMemberAPI ship,ShipVariantAPI previous) {
             // Recover only player-fitted equipment; built-in weapons and wings belong to the consumed hull.
             CargoAPI cargo=Global.getSector().getPlayerFleet().getCargo();
             for(String slot:previous.getNonBuiltInWeaponSlots()) {
@@ -148,6 +165,28 @@ public final class JneCommand extends BaseCommandPlugin {
                 String wing=previous.getWingId(i);
                 if(wing!=null && !wing.isEmpty() && !ship.getHullSpec().isBuiltInWing(i)) cargo.addFighters(wing,1);
             }
+    }
+    private void relocateSolar(final PlanetAPI planet,final FleetMemberAPI ship,final Payload payload,final boolean recover) {
+        final ShipVariantAPI previous=ship.getVariant();
+        final Policy.Transaction tx=new Policy.Transaction();
+        try {
+            if(recover) {
+                if(JneSolar.recoverable(planet,inhabited(planet))!=payload) throw new IllegalStateException("Array no longer recoverable");
+                final ShipVariantAPI loaded=previous.clone();
+                loaded.addPermaMod(payload.marker);
+                tx.step(()->{ship.setVariant(loaded,false,true);refresh(ship);},()->{ship.setVariant(previous,false,true);refresh(ship);});
+                JneSolar.recover(tx,planet);
+            } else {
+                if(carried(ship)!=payload || !JneSolar.deployable(planet,payload)) throw new IllegalStateException("Array no longer deployable");
+                JneSolar.deploy(tx,planet,payload);
+                tx.step(()->{fleet().removeFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();},
+                    ()->{if(!fleet().getMembersListCopy().contains(ship))fleet().addFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();});
+            }
+            tx.commit();
+        } catch(RuntimeException e) {
+            try { tx.rollback(); } catch(RuntimeException rollback) { e.addSuppressed(rollback); }
+            throw e;
         }
+        if(!recover) returnEquipment(ship,previous);
     }
 }

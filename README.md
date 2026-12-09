@@ -2,13 +2,13 @@
 
 *The Domain isn't coming back to collect its property.*
 
-Private experimental development for Starsector 0.98.5a-RC10. Relocate existing Domain-era comm relays, sensor arrays and nav buoys, not replicate them. Solar arrays are out of scope for 0.1.0.
+Private experimental development for Starsector 0.98.5a-RC10. Relocate existing Domain-era comm relays, sensor arrays and nav buoys, not replicate them. Version 0.2.0 adds orbital solar arrays.
 
 ## Gameplay
-Recover installations from systems without active markets. Story-critical and mission-marked entities are excluded; remove your comm sniffer before relocating a relay. Select a non-flagship ship with no assigned officer and at least 800 effective cargo capacity. Its permanent payload hullmod removes cargo capacity. The original installation becomes a Stable Location. Take the loaded ship to a matching makeshift installation, regardless of faction. Confirm sacrifice using the native fleet member picker; the new Domain installation retains the destination faction and orbit. Fitted weapons and non-built-in wings are returned. Do not sell or scuttle loaded freighters: their payload is lost if the original fleet member cannot be recovered. Check remaining cargo, fuel and personnel capacity before committing. No additional resource charges in this initial balancing build.
+Recover installations from systems without active markets. Story-critical and mission-marked entities are excluded; remove your comm sniffer before relocating a relay. Select a non-flagship ship with no assigned officer and at least 800 effective cargo capacity. Its permanent payload hullmod removes cargo capacity. The original installation becomes a Stable Location. Take the loaded ship to a matching makeshift installation, regardless of faction. Confirm sacrifice using the native fleet member picker; the new Domain installation retains the destination faction and orbit. Fitted weapons and non-built-in wings are returned. The permanent payload hullmod is authoritative; normal sale, scuttling and combat losses are not intercepted. Check remaining cargo, fuel and personnel capacity before committing. No additional resource charges in this initial balancing build.
 
 ## Build and tests
-Run `bash tools/test.sh` (Java 17+ and Python 3). The tests exercise the production policy and compensating transaction helper, not the actual game engine. Build with `python tools/build.py --game-core /path/to/starsector-core` using the RC10 installation. The proprietary API jars are not included. The install archive will contain a top-level just_nick_em directory, with mod_info.json and compiled jar. Extract into mods and enable. The Odyssey test start is deliberately separate.
+Run `bash tools/test.sh` (Java 17+ and Python 3). The tests exercise the production policy and compensating transaction helper, not the actual game engine. Build with `python tools/build.py --game-core /path/to/starsector-core` using the RC10 installation (pass `--market-conditions /path/to/data/campaign/market_conditions.csv` if needed). The build copies the vanilla solar_array condition registration and replaces only its script class. The proprietary API jars are not included. The install archive will contain a top-level just_nick_em directory, with mod_info.json and compiled jar. Extract into mods and enable. The Odyssey test start is deliberately separate.
 
 ## In-game acceptance checklist
 - Verify all three source and destination types, original orbit, destination faction, and the empty Stable Location left behind.
@@ -20,4 +20,21 @@ Run `bash tools/test.sh` (Java 17+ and Python 3). The tests exercise the product
 - Do not publish until actual RC10 compilation and in-game acceptance are complete.
 
 ## Known limitations
-The available public API source is not confirmed to be identical to RC10. Game-side integration is untested. No automatic protection from sale, scuttling or overflow in this initial version. The sector memory ledger is keyed by fleet-member ID; if a transfer changes that ID, the payload will not be deployable. Compensation is best effort if the engine itself throws while undoing an operation. Existing saves should be backed up before testing.
+The available public API source is not confirmed to be identical to RC10. Game-side integration is untested. No automatic protection from sale, scuttling or overflow in this initial version. Compensation is best effort if the engine itself throws while undoing an operation. Existing saves should be backed up before testing.
+
+## Solar arrays (0.2.0)
+
+Interact with the planet (or its array component if selectable). An operational vanilla Solar Array condition and orbiting mirror/shade components are both required; destroyed arrays cannot be recovered. The same uninhabited-system restriction applies. Three permanent hullmods distinguish mirrors, shades and mixed equipment without fleet IDs or a transport ledger. Deployment sacrifices the ship. Mirrors counter Poor Light, shades counter Hot, and mixed arrays counter both. All retain the vanilla +2 Farming/Aquaculture bonus. Deployment requires at least one currently applicable environmental or potential agricultural benefit and no existing solar array. A destroyed destination array's inert pieces are replaced, not salvaged. Moon destinations, non-stellar orbital focuses and planets without sufficient moon clearance are excluded pending orbital integration testing. Standard deployment configuration is three mirrors and/or one shade. Native solar_array condition ID is retained so vanilla destruction raids remove the effects. Untouched original arrays retain vanilla effects. The registration override can conflict with other mods changing solar_array; deployment checks the plugin before consuming a ship.
+
+### Solar acceptance checklist (engine required)
+- Recover all three source configurations, checking underlying conditions, food bonus and every associated visual; unrelated objects/conditions unchanged.
+- Destroy an array with a vanilla ground raid; remaining pieces must not be recoverable.
+- Reject mirror-only on Hot-only, shade-only on Poor-Light-only, all types on irrelevant conditions, and all types on a planet with an operational array. Verify agricultural-only targets including water worlds.
+- Deploy each subtype onto Hot + Poor Light + farmland + high gravity; check only its intended suppression, +2 food, native condition ID, ship sacrifice and orbital focus/period.
+- Verify condition recalculation, colonization, save/load, storage/retrieval, re-recovery, raid destruction and no repeated bonus accumulation.
+- Verify no-benefit, cancellation and transaction rollback leave the loaded ship and destination unchanged; test normal loss/sale without intervention.
+- Verify options appear on surveyed uncolonized planets and colony interactions; inspect logs for errors.
+- Test pre-existing third-party suppressions; vanilla suppression flags are not source-counted and concurrent changes by other mods may conflict.
+
+## Planned 0.3.0
+Combat damage to carried infrastructure, replacement with a destroyed-payload D-mod, and restoration removing the cargo penalty. Not implemented in 0.2.

@@ -2,19 +2,35 @@ package justnickem;
 public final class Policy {
     private Policy() {}
     public enum Payload {
-        RELAY("comm_relay","Comm Relay"), SENSOR("sensor_array","Sensor Array"), NAV("nav_buoy","Nav Buoy");
+        RELAY("comm_relay","Comm Relay"), SENSOR("sensor_array","Sensor Array"), NAV("nav_buoy","Nav Buoy"),
+        MIRROR("mirror_array","Mirror Array"), SHADE("shade_array","Shade Array"), MIXED("mixed_array","Mixed Solar Array");
         public final String domain, makeshift, marker, label;
+        public boolean solar() { return this==MIRROR || this==SHADE || this==MIXED; }
+        public boolean mirrors() { return this==MIRROR || this==MIXED; }
+        public boolean shades() { return this==SHADE || this==MIXED; }
         Payload(String domain,String label) {
             this.domain=domain; this.makeshift=domain+"_makeshift"; this.marker="jne_payload_"+domain; this.label=label;
         }
     }
-    public static Payload domain(String type) { for(Payload p:Payload.values()) if(p.domain.equals(type)) return p; return null; }
-    public static Payload makeshift(String type) { for(Payload p:Payload.values()) if(p.makeshift.equals(type)) return p; return null; }
+    public static Payload domain(String type) { for(Payload p:Payload.values()) if(!p.solar() && p.domain.equals(type)) return p; return null; }
+    public static Payload makeshift(String type) { for(Payload p:Payload.values()) if(!p.solar() && p.makeshift.equals(type)) return p; return null; }
     public static boolean canRecover(Payload p, boolean inhabited, boolean protectedTarget, boolean live) {
-        return p!=null && !inhabited && !protectedTarget && live;
+        return p!=null && !p.solar() && !inhabited && !protectedTarget && live;
     }
     public static boolean canDeploy(Payload expected, Payload carried, boolean protectedTarget, boolean live) {
-        return expected!=null && expected==carried && !protectedTarget && live;
+        return expected!=null && !expected.solar() && expected==carried && !protectedTarget && live;
+    }
+    public static Payload solarType(boolean mirrors, boolean shades) {
+        return mirrors ? (shades ? Payload.MIXED : Payload.MIRROR) : (shades ? Payload.SHADE : null);
+    }
+    public static boolean canRecoverSolar(Payload p, boolean operational, boolean inhabited, boolean protectedTarget, boolean live) {
+        return p!=null && p.solar() && operational && !inhabited && !protectedTarget && live;
+    }
+    public static boolean canDeploySolar(Payload p, boolean existing, boolean hot, boolean poorLight, boolean agriculture) {
+        return p!=null && p.solar() && !existing && (agriculture || p.shades() && hot || p.mirrors() && poorLight);
+    }
+    public static boolean suppresses(Payload p, String id) {
+        return p!=null && p.solar() && (p.shades() && "hot".equals(id) || p.mirrors() && "poor_light".equals(id));
     }
     public static boolean eligible(float cargo, int required, boolean flagship, boolean officer, boolean special, boolean loaded) {
         return required>0 && cargo>=required && !flagship && !officer && !special && !loaded;
