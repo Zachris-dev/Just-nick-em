@@ -1,0 +1,6 @@
+{
+  "ruleCommandPackages": [
+    "justnickem"
+  ],
+  "jneInfrastructureTransportCapacity": 800
+}
