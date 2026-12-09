@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 — payload persistence investigation
+- Mark loaded variants REFIT; make hidden permanent payload mods applicable but non-manually installable/removable.
+- Verify actual permanent marker and cargo penalty before removing source and at commit, rollback on failure; log transport state.
+- Test second-recovery exclusion and simulated synchronization failures. Original live-game loss cause remains unconfirmed.
+
 ## 0.2.1 — interaction and tooltip corrections
 - Use one-word Recover and Deploy buttons with explanations in the interaction text panel.
 - Override the complete relocated solar array tooltip and name by subtype; keep vanilla condition ID.

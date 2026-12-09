@@ -39,18 +39,8 @@ public final class JneCommand extends BaseCommandPlugin {
         Payload p=Policy.domain(target.getCustomEntityType());
         return Policy.canRecover(p,inhabited(target),protectedTarget(target),true)?p:null;
     }
-    private Payload carried(FleetMemberAPI ship) {
-        Payload found=null;
-        for(Payload p:Payload.values()) if(ship.getVariant().hasHullMod(p.marker)) {
-            if(found!=null) return null; // Reject ambiguous markers rather than guessing.
-            found=p;
-        }
-        return found;
-    }
-    private boolean hasMarker(FleetMemberAPI ship) {
-        for(Payload p:Payload.values()) if(ship.getVariant().hasHullMod(p.marker)) return true;
-        return false;
-    }
+    private Payload carried(FleetMemberAPI ship) { return JneTransport.carried(ship.getVariant()); }
+    private boolean hasMarker(FleetMemberAPI ship) { return JneTransport.hasAnyMarker(ship.getVariant()); }
     private boolean officer(FleetMemberAPI ship) {
         return ship.getCaptain()!=null && !ship.getCaptain().isDefault();
     }
@@ -159,6 +149,7 @@ public final class JneCommand extends BaseCommandPlugin {
         if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
         final boolean recover="recover".equals(action);
+        logFleet(action,target);
         List<FleetMemberAPI> choices=pool(target,recover);
         if(choices.isEmpty()) {
             PlanetAPI p=JneSolar.planet(target);
@@ -182,6 +173,7 @@ public final class JneCommand extends BaseCommandPlugin {
                     }
                     try {
                         Payload payload=recover?recoveryPayload(target):carried(ship);
+                        Global.getLogger(JneCommand.class).info("JNE selected "+action+" "+payload+" at "+target.getId()+": "+JneTransport.describe(ship));
                         if(payload.solar()) relocateSolar(planet,ship,payload,recover);
                         else relocate(target,ship,payload,recover);
                     } catch(RuntimeException e) {
@@ -189,11 +181,16 @@ public final class JneCommand extends BaseCommandPlugin {
                         dialog.getTextPanel().addPara("Relocation failed. Check starsector.log and reload your pre-operation save if needed.");
                         return;
                     }
-                    dialog.getTextPanel().addPara(recover?"Installation loaded. This ship now has no ordinary cargo capacity.":"Installation deployed. The transport ship has been dismantled.");
+                    dialog.getTextPanel().addPara(recover?"Installation loaded aboard "+ship.getShipName()+". This ship now has no ordinary cargo capacity.":"Installation deployed. The transport ship has been dismantled.");
+                    if(recover) Global.getLogger(JneCommand.class).info("JNE recovery committed: "+JneTransport.describe(ship));
                     dialog.dismiss();
                 }
             });
         return true;
+    }
+    private void logFleet(String action,SectorEntityToken target) {
+        for(FleetMemberAPI ship:fleet().getMembersListCopy())
+            Global.getLogger(JneCommand.class).info("JNE "+action+" at "+target.getId()+": "+JneTransport.describe(ship));
     }
     private void refresh(FleetMemberAPI ship) { ship.updateStats(); fleet().setSyncNeeded(); fleet().syncIfNeeded(); }
     private void relocate(final SectorEntityToken old,final FleetMemberAPI ship,final Payload payload,final boolean recover) {
@@ -216,15 +213,15 @@ public final class JneCommand extends BaseCommandPlugin {
             },()->{if(replacement[0]!=null) loc.removeEntity(replacement[0]);});
             for(final SectorEntityToken e:satellites) tx.step(()->e.setOrbitFocus(replacement[0]),()->e.setOrbitFocus(old));
             if(recover) {
-                final ShipVariantAPI loaded=previous.clone();
-                loaded.addPermaMod(payload.marker);
-                tx.step(()->{ship.setVariant(loaded,false,true);refresh(ship);},()->{ship.setVariant(previous,false,true);refresh(ship);});
+                JneTransport.load(tx,ship,payload,()->refresh(ship));
+                Global.getLogger(JneCommand.class).info("JNE payload verified before removal: "+JneTransport.describe(ship));
             }
             tx.step(()->loc.removeEntity(old),()->{if(loc.getEntityById(old.getId())==null) loc.addEntity(old);});
             if(!recover) {
                 tx.step(()->{fleet().removeFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();},
                     ()->{if(!fleet().getMembersListCopy().contains(ship))fleet().addFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();});
             }
+            if(recover) JneTransport.verifyLoaded(ship,payload);
             tx.commit();
         } catch(RuntimeException e) {
             try { tx.rollback(); } catch(RuntimeException rollback) { e.addSuppressed(rollback); }
@@ -250,9 +247,8 @@ public final class JneCommand extends BaseCommandPlugin {
         try {
             if(recover) {
                 if(JneSolar.recoverable(planet,inhabited(planet))!=payload) throw new IllegalStateException("Array no longer recoverable");
-                final ShipVariantAPI loaded=previous.clone();
-                loaded.addPermaMod(payload.marker);
-                tx.step(()->{ship.setVariant(loaded,false,true);refresh(ship);},()->{ship.setVariant(previous,false,true);refresh(ship);});
+                JneTransport.load(tx,ship,payload,()->refresh(ship));
+                Global.getLogger(JneCommand.class).info("JNE payload verified before removal: "+JneTransport.describe(ship));
                 JneSolar.recover(tx,planet);
             } else {
                 if(carried(ship)!=payload || !JneSolar.deployable(planet,payload)) throw new IllegalStateException("Array no longer deployable");
@@ -260,6 +256,7 @@ public final class JneCommand extends BaseCommandPlugin {
                 tx.step(()->{fleet().removeFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();},
                     ()->{if(!fleet().getMembersListCopy().contains(ship))fleet().addFleetMember(ship);fleet().setSyncNeeded();fleet().syncIfNeeded();});
             }
+            if(recover) JneTransport.verifyLoaded(ship,payload);
             tx.commit();
         } catch(RuntimeException e) {
             try { tx.rollback(); } catch(RuntimeException rollback) { e.addSuppressed(rollback); }

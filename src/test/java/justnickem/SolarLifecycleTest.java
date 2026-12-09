@@ -11,6 +11,7 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.graid.SolarArrayGroundRaidObjectivePluginImpl;
@@ -219,6 +220,82 @@ public final class SolarLifecycleTest {
             check(JneSolar.recoverable(planet,false)==null,"no functioning array to recover");
         }
     }
+    // A variant double that distinguishes stock from refit variants and permanent markers.
+    static ShipVariantAPI transportVariant(VariantSource initial,Set<String> mods,Set<String> permanent) {
+        final VariantSource[] source={initial};
+        final Set<String> active=new HashSet<>(mods), perma=new HashSet<>(permanent);
+        final Set<String> suppressed=new HashSet<>();
+        return proxy(ShipVariantAPI.class,(p,m,a)->{
+            switch(m.getName()) {
+                case "clone": return transportVariant(source[0],active,perma);
+                case "setSource": source[0]=(VariantSource)a[0]; return null;
+                case "getSource": return source[0];
+                case "addPermaMod": active.add((String)a[0]); perma.add((String)a[0]); return null;
+                case "hasHullMod": return active.contains(a[0]);
+                case "getHullMods": return active;
+                case "getPermaMods": return perma;
+                case "getSuppressedMods": return suppressed;
+                case "getHullVariantId": return "atlas_Standard";
+                default: return zero(m.getReturnType());
+            }
+        });
+    }
+    static void transportChecks(JneCommand command) {
+        for(Payload type:Payload.values()) {
+            ShipVariantAPI stock=transportVariant(VariantSource.STOCK,Collections.emptySet(),Collections.emptySet());
+            ShipVariantAPI[] actual={stock};
+            boolean[] stripOnSync={false};
+            boolean[] skipCargoPenalty={false};
+            FleetMemberAPI ship=proxy(FleetMemberAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getVariant": return actual[0];
+                    case "setVariant": actual[0]=(ShipVariantAPI)a[0]; return null;
+                    case "getCargoCapacity":
+                        float capacity=JneTransport.hasAnyMarker(actual[0])&&!skipCargoPenalty[0]?0f:2000f;
+                        if(m.getReturnType()==int.class) return Integer.valueOf((int)capacity);
+                        return Float.valueOf(capacity);
+                    case "getShipName": return "Test Atlas";
+                    case "getId": return "atlas_1";
+                    default: return zero(m.getReturnType());
+                }
+            });
+            Runnable sync=()->{
+                // Simulate fleet rebuilding a stock variant, or an unexpected loss of marker.
+                if(actual[0].getSource()!=VariantSource.REFIT || stripOnSync[0]) actual[0]=stock;
+                else actual[0]=actual[0].clone();
+            };
+            check(command.eligibleRecovery(ship,type),"empty transport eligible");
+            Policy.Transaction tx=new Policy.Transaction();
+            JneTransport.load(tx,ship,type,sync);
+            check(actual[0].getSource()==VariantSource.REFIT,"persistent refit source");
+            check(actual[0].getPermaMods().contains(type.marker),"permanent subtype");
+            check(JneTransport.carried(actual[0])==type,"read subtype after sync");
+            check(ship.getCargoCapacity()==0f,"cargo penalty");
+            for(Payload second:Payload.values()) check(!command.eligibleRecovery(ship,second),"no second recovery "+second);
+            tx.commit();
+            sync.run();
+            check(JneTransport.carried(actual[0])==type,"marker persists through simulated later sync");
+            actual[0]=stock;
+            // Simulate loss before source destruction. The next step must never execute.
+            for(int failure=0;failure<2;failure++) {
+                stripOnSync[0]=failure==0;
+                skipCargoPenalty[0]=failure==1;
+                final boolean[] removed={false};
+                Policy.Transaction bad=new Policy.Transaction();
+                boolean refused=false;
+                try {
+                    JneTransport.load(bad,ship,type,sync);
+                    bad.step(()->removed[0]=true,()->removed[0]=false);
+                    bad.commit();
+                } catch(IllegalStateException expected) { refused=true; bad.rollback(); }
+                check(refused,"refuse unsafe recovery");
+                check(!removed[0],"source array never removed");
+                check(actual[0]==stock,"restore previous variant");
+                stripOnSync[0]=false; skipCargoPenalty[0]=false;
+            }
+        }
+        check(new JnePayloadHullmod().isApplicableToShip(null),"payload compatible");
+    }
     public static void main(String[] args) {
         // Vanilla raid constructor reads UI colors from Global settings.
         Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->{
@@ -231,6 +308,7 @@ public final class SolarLifecycleTest {
         }));
         // Exercise the real campaign command's capacity filter with the same API the ship picker uses.
         JneCommand command=new JneCommand();
+        transportChecks(command);
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
         for(float cargo:new float[]{799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{
