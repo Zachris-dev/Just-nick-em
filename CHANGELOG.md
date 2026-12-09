@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.2.0 — orbital solar arrays
+- Separate optional near-Core Test Systems companion mod; independent mod ID and install archive.
 - Recover intact mirror, shade and mixed arrays; restore underlying conditions and remove visuals.
 - Permanent subtype payload markers; no fleet-member ID dependency.
 - Benefit-gated deployment, selective suppression and native solar_array raid compatibility.

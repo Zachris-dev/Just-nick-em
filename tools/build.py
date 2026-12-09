@@ -53,19 +53,30 @@ with zipfile.ZipFile(out) as z:
     assert 'just_nick_em/jars/just_nick_em.jar' in z.namelist()
 print(out)
 
-# Test variant differs ONLY by an opt-in new-game generation setting.
-test_out=out.with_name('just_nick_em-0.2.0_TEST_SYSTEMS_for_0.98.5a-RC10.zip')
-setting_rel='just_nick_em/data/config/settings.json'
-with zipfile.ZipFile(out) as normal, zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as test:
-    for item in normal.infolist():
-        content=normal.read(item.filename)
-        if item.filename==setting_rel:
-            config=json.loads(content)
-            assert config['jneGenerateTestSystems'] is False
-            config['jneGenerateTestSystems']=True
-            content=(json.dumps(config,indent=2)+'\n').encode()
-        test.writestr(item,content)
+# Separate test-system companion, with its own mod ID, plugin and jar.
+companion_classes=root/'build/testsystems-classes'
+if companion_classes.exists(): shutil.rmtree(companion_classes)
+companion_classes.mkdir(parents=True)
+# Deliberately compile against game jars alone: no coupling to production Java classes.
+subprocess.run(['javac','--release','8','-cp',os.pathsep.join(map(str,jars)),'-d',str(companion_classes)]+[str(x) for x in (root/'src/testsystems/java').rglob('*.java')],check=True)
+companion=root/'build/stage/just_nick_em_test_systems'
+if companion.exists(): shutil.rmtree(companion)
+shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
+(companion/'jars').mkdir()
+subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
+shutil.copy2(root/'README.md',companion/'README.md')
+shutil.copy2(root/'LICENSE',companion/'LICENSE')
+test_out=out.with_name('just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip')
+with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(companion.rglob('*')):
+        if f.is_file(): z.write(f,f.relative_to(companion.parent))
 with zipfile.ZipFile(test_out) as test:
     assert test.testzip() is None
-    assert json.loads(test.read(setting_rel))['jneGenerateTestSystems'] is True
+    assert all(n.startswith('just_nick_em_test_systems/') for n in test.namelist())
+    meta=json.loads(test.read('just_nick_em_test_systems/mod_info.json'))
+    assert meta['id']=='just_nick_em_test_systems'
+    assert meta['dependencies'][0]['id']=='just_nick_em'
+    assert 'just_nick_em_test_systems/jars/just_nick_em_test_systems.jar' in test.namelist()
+with zipfile.ZipFile(stage/'jars/just_nick_em.jar') as jar:
+    assert not any('TestSystems' in n or 'JneModPlugin' in n for n in jar.namelist())
 print(test_out)
