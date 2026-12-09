@@ -52,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.2.0-starsector-0.98.5a-RC10
+          tag=v0.2.0-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.2.0 — Starsector 0.98.5a-RC10" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Includes stable-location installations and subtype-specific solar arrays."
           fi

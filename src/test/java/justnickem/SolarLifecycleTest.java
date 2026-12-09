@@ -1,0 +1,219 @@
+package justnickem;
+
+import java.lang.reflect.*;
+import java.util.*;
+import com.fs.starfarer.api.campaign.*;
+import com.fs.starfarer.api.campaign.econ.*;
+import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.impl.campaign.ids.Conditions;
+import com.fs.starfarer.api.impl.campaign.graid.SolarArrayGroundRaidObjectivePluginImpl;
+import justnickem.Policy.Payload;
+
+/** Runs production methods and the vanilla raid class, with stateful campaign API doubles.
+ * Not a substitute for in-game acceptance: no rendering, save engine or economy engine is running. */
+public final class SolarLifecycleTest {
+    private static int checks;
+    private static void check(boolean value,String why) { checks++; if(!value) throw new AssertionError(why); }
+    private static Object zero(Class<?> type) {
+        if(type==boolean.class) return false;
+        if(type==int.class) return 0;
+        if(type==float.class) return 0f;
+        if(type==double.class) return 0d;
+        if(type==long.class) return 0L;
+        return null;
+    }
+    private static <T> T proxy(Class<T> type,InvocationHandler handler) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(p,m,a)->{
+            if(m.getName().equals("equals")) return p==a[0];
+            if(m.getName().equals("hashCode")) return System.identityHashCode(p);
+            if(m.getName().equals("toString")) return type.getSimpleName()+"@"+System.identityHashCode(p);
+            return handler.invoke(p,m,a);
+        }));
+    }
+    private static final class Fixture {
+        final Map<String,SectorEntityToken> entities=new LinkedHashMap<>();
+        final Map<String,MarketConditionAPI> conditions=new LinkedHashMap<>();
+        final Set<String> suppressed=new HashSet<>();
+        final Map<String,Object> memory=new HashMap<>();
+        final MutableStat food=new MutableStat(0f);
+        final Industry farm=proxy(Industry.class,(p,m,a)->m.getName().equals("getSupplyBonusFromOther")?food:zero(m.getReturnType()));
+        final MemoryAPI mem=proxy(MemoryAPI.class,(p,m,a)->{
+            switch(m.getName()) {
+                case "get": return memory.get(a[0]);
+                case "getBoolean": return Boolean.TRUE.equals(memory.get(a[0]));
+                case "set": memory.put((String)a[0],a[1]); return null;
+                case "unset": memory.remove(a[0]); return null;
+                default: return zero(m.getReturnType());
+            }
+        });
+        final StarSystemAPI system;
+        final PlanetAPI star,planet;
+        final MarketAPI market;
+        int nextId;
+        Fixture(String... base) {
+            system=proxy(StarSystemAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getAllEntities": return new ArrayList<>(entities.values());
+                    case "getEntityById": return entities.get(a[0]);
+                    case "getPlanets": return Arrays.asList(star(),planet());
+                    case "addCustomEntity": return piece((String)a[2]);
+                    case "removeEntity": entities.remove(((SectorEntityToken)a[0]).getId()); return zero(m.getReturnType());
+                    case "addEntity": SectorEntityToken e=(SectorEntityToken)a[0]; entities.put(e.getId(),e); return zero(m.getReturnType());
+                    default: return zero(m.getReturnType());
+                }
+            });
+            star=planetProxy("star",true);
+            planet=planetProxy("planet",false);
+            market=proxy(MarketAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getPrimaryEntity": return planet;
+                    case "getName": return "Test Planet";
+                    case "getConditions": return new ArrayList<>(conditions.values());
+                    case "getCondition": return conditions.get(a[0]);
+                    case "hasCondition": return conditions.containsKey(a[0]);
+                    case "isConditionSuppressed": return suppressed.contains(a[0]);
+                    case "suppressCondition": suppressed.add((String)a[0]); return zero(m.getReturnType());
+                    case "unsuppressCondition": suppressed.remove(a[0]); return zero(m.getReturnType());
+                    case "getIndustry": return "farming".equals(a[0]) || "aquaculture".equals(a[0])?farm:null;
+                    case "addCondition": add((String)a[0]); return a[0];
+                    case "removeCondition":
+                        MarketConditionAPI old=conditions.remove(a[0]);
+                        if(old!=null && old.getPlugin()!=null) old.getPlugin().unapply((String)a[0]);
+                        return zero(m.getReturnType());
+                    case "reapplyConditions":
+                        MarketConditionAPI c=conditions.get(Conditions.SOLAR_ARRAY);
+                        if(c!=null) { c.getPlugin().unapply(Conditions.SOLAR_ARRAY); if(c.isSurveyed())c.getPlugin().apply(Conditions.SOLAR_ARRAY); }
+                        return null;
+                    default: return zero(m.getReturnType());
+                }
+            });
+            entities.put(star.getId(),star); entities.put(planet.getId(),planet);
+            for(String id:base) add(id);
+        }
+        PlanetAPI star(){return star;} PlanetAPI planet(){return planet;}
+        MarketAPI market(){return market;}
+        PlanetAPI planetProxy(String id,boolean stellar) {
+            return proxy(PlanetAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getId": return id;
+                    case "isStar": return stellar;
+                    case "isMoon": return false;
+                    case "getContainingLocation": return system;
+                    case "getOrbitFocus": return stellar?null:star();
+                    case "getCircularOrbitPeriod": return 300f;
+                    case "getCircularOrbitAngle": return 45f;
+                    case "getRadius": return 100f;
+                    case "getMarket": return stellar?null:market();
+                    case "getMemoryWithoutUpdate": return mem;
+                    default: return zero(m.getReturnType());
+                }
+            });
+        }
+        SectorEntityToken piece(String type) {
+            final String id="piece"+(++nextId);
+            final SectorEntityToken[] focus={planet};
+            final float[] orbital={0f,0f,0f};
+            SectorEntityToken e=proxy(SectorEntityToken.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getId": return id;
+                    case "getCustomEntityType": return type;
+                    case "getOrbitFocus": return focus[0];
+                    case "getContainingLocation": return system;
+                    case "getMemoryWithoutUpdate": return mem;
+                    case "getCircularOrbitAngle": return orbital[0];
+                    case "getCircularOrbitRadius": return orbital[1];
+                    case "getCircularOrbitPeriod": return orbital[2];
+                    case "setCircularOrbitPointingDown":
+                        focus[0]=(SectorEntityToken)a[0]; orbital[0]=(Float)a[1]; orbital[1]=(Float)a[2]; orbital[2]=(Float)a[3]; return null;
+                    default: return zero(m.getReturnType());
+                }
+            });
+            entities.put(id,e);
+            return e;
+        }
+        void add(String id) {
+            final boolean[] surveyed={true};
+            final JneSolarCondition plugin=Conditions.SOLAR_ARRAY.equals(id)?new JneSolarCondition():null;
+            MarketConditionAPI c=proxy(MarketConditionAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getId": case "getIdForPluginModifications": return id;
+                    case "getName": return "Solar Array";
+                    case "isSurveyed": return surveyed[0];
+                    case "setSurveyed": surveyed[0]=(Boolean)a[0]; return null;
+                    case "getPlugin": return plugin;
+                    default: return zero(m.getReturnType());
+                }
+            });
+            conditions.put(id,c);
+            if(plugin!=null) { plugin.init(market,c); plugin.apply(id); }
+        }
+        void deploy(Payload type) {
+            Policy.Transaction tx=new Policy.Transaction(); JneSolar.deploy(tx,planet,type); tx.commit();
+        }
+        void recover() {
+            Policy.Transaction tx=new Policy.Transaction(); JneSolar.recover(tx,planet); tx.commit();
+        }
+        void raid() {
+            SolarArrayGroundRaidObjectivePluginImpl raid=new SolarArrayGroundRaidObjectivePluginImpl(market);
+            raid.setMarinesAssigned(1);
+            check(raid.performRaid(null,new Random(0),1f,null)>0,"vanilla raid succeeded");
+        }
+        void verify(Payload type) {
+            check(JneSolar.raw(market,Conditions.SOLAR_ARRAY),"native condition present");
+            check(suppressed.contains(Conditions.HOT)==type.shades(),"selective heat");
+            check(suppressed.contains(Conditions.POOR_LIGHT)==type.mirrors(),"selective light");
+            check(!suppressed.contains("high_gravity"),"unrelated gravity active");
+            check(food.getModifiedValue()==2f,"food bonus exactly two");
+            check(JneSolar.type(JneSolar.components(planet))==type,"physical subtype matches");
+            check(JneSolar.components(planet).size()==(type.mirrors()?3:0)+(type.shades()?1:0),"physical count");
+            for(SectorEntityToken e:JneSolar.components(planet)) {
+                check(e.getOrbitFocus()==planet,"planet-local focus");
+                check(e.getCircularOrbitPeriod()==planet.getCircularOrbitPeriod(),"synchronized period");
+            }
+        }
+        void verifyRemoved(boolean wreckage) {
+            check(!JneSolar.raw(market,Conditions.SOLAR_ARRAY),"condition gone");
+            check(!suppressed.contains(Conditions.HOT) && !suppressed.contains(Conditions.POOR_LIGHT),"restored environment");
+            check(food.getModifiedValue()==0f,"food bonus gone");
+            check(JneSolar.raw(market,Conditions.HOT) && JneSolar.raw(market,Conditions.POOR_LIGHT) && JneSolar.raw(market,"high_gravity") && JneSolar.raw(market,"farmland_rich"),"all original conditions retained");
+            check(JneSolar.components(planet).isEmpty()!=wreckage,"expected visible pieces");
+            check(JneSolar.recoverable(planet,false)==null,"no functioning array to recover");
+        }
+    }
+    public static void main(String[] args) {
+        for(Payload type:Payload.values()) if(type.solar()) {
+            Fixture f=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
+            SectorEntityToken unrelated=f.piece("unrelated");
+            check(JneSolar.deployable(f.planet,type),"beneficial target");
+            f.deploy(type); f.verify(type);
+            f.market.reapplyConditions(); f.verify(type);
+            check(!JneSolar.deployable(f.planet,type),"cannot stack");
+            check(JneSolar.recoverable(f.planet,false)==type,"recover operational");
+            check(JneSolar.recoverable(f.planet,true)==null,"inhabited denied");
+            Policy.Transaction recovery=new Policy.Transaction();
+            JneSolar.recover(recovery,f.planet); f.verifyRemoved(false); recovery.rollback(); f.verify(type);
+            f.recover(); f.verifyRemoved(false);
+            check(f.entities.containsKey(unrelated.getId()),"unrelated entity survives");
+            f.deploy(type); f.verify(type); f.raid(); f.verifyRemoved(true);
+            Policy.Transaction deploy=new Policy.Transaction();
+            JneSolar.deploy(deploy,f.planet,type); f.verify(type); deploy.rollback(); f.verifyRemoved(true);
+            f.deploy(type); f.verify(type); f.recover(); f.verifyRemoved(false);
+            Fixture barren=new Fixture("high_gravity");
+            check(!JneSolar.deployable(barren.planet,type),"no benefit");
+            check(JneSolar.deployable(new Fixture(Conditions.HOT).planet,type)==type.shades(),"hot only");
+            check(JneSolar.deployable(new Fixture(Conditions.POOR_LIGHT).planet,type)==type.mirrors(),"light only");
+            for(String agriculture:new String[]{"farmland_poor","farmland_adequate","farmland_rich","farmland_bountiful",Conditions.WATER_SURFACE})
+                check(JneSolar.deployable(new Fixture(agriculture).planet,type),"potential agriculture "+agriculture);
+        }
+        Fixture original=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
+        original.piece("stellar_mirror"); original.market.addCondition(Conditions.SOLAR_ARRAY);
+        check(original.suppressed.contains(Conditions.HOT)&&original.suppressed.contains(Conditions.POOR_LIGHT),"untouched vanilla behaviour");
+        original.recover(); original.verifyRemoved(false);
+        Fixture existing=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich");
+        existing.suppressed.add(Conditions.HOT);
+        existing.deploy(Payload.SHADE); existing.raid();
+        check(existing.suppressed.contains(Conditions.HOT),"pre-existing suppression retained");
+        System.out.println("PASS: "+checks+" solar lifecycle/API-double checks (including native raid)");
+    }
+}

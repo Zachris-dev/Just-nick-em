@@ -13,6 +13,12 @@ classes=root/'build/classes'
 if classes.exists():shutil.rmtree(classes)
 classes.mkdir(parents=True)
 subprocess.run(['javac','--release','8','-cp',os.pathsep.join(map(str,jars)),'-d',str(classes)]+[str(x) for x in (root/'src/main/java').rglob('*.java')],check=True)
+# Exercise production solar code and the real raid class against stateful API doubles.
+test_classes=root/'build/api-test'
+test_classes.mkdir(parents=True,exist_ok=True)
+api_cp=os.pathsep.join([str(classes)]+[str(j) for j in jars])
+subprocess.run(['javac','--release','8','-cp',api_cp,'-d',str(test_classes),str(root/'src/test/java/justnickem/SolarLifecycleTest.java')],check=True)
+subprocess.run(['java','-cp',os.pathsep.join([str(test_classes),api_cp]),'justnickem.SolarLifecycleTest'],check=True)
 stage=root/'build/stage/just_nick_em'
 if stage.exists():shutil.rmtree(stage)
 shutil.copytree(root/'mod/just_nick_em',stage)
