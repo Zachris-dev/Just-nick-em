@@ -38,3 +38,5 @@ Interact with the planet (or its array component if selectable). An operational 
 
 ## Planned 0.3.0
 Combat damage to carried infrastructure, replacement with a destroyed-payload D-mod, and restoration removing the cargo penalty. Not implemented in 0.2.
+
+When a solar payload is carried, unsuitable planet deployment options remain visible but disabled, with a reason tooltip (including the name of a moon blocking orbital clearance). Verify the tooltip and enabled/disabled states in-game.

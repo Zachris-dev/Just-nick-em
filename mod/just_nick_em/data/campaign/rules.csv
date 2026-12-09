@@ -13,3 +13,4 @@ jne_planetRecoverNoShip,DisableIndividualOptions,JneCommand planetNoTransport,"S
 SetTooltip jne_recover ""Requires an unassigned non-flagship transport with sufficient cargo capacity.""",,,
 jne_planetRecoverHostile,DisableIndividualOptions,"JneCommand planetRecoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
+jne_planetDeployBlocked,DisableIndividualOptions,JneCommand planetDeployBlocked,JneCommand explainSolarBlock,,,
