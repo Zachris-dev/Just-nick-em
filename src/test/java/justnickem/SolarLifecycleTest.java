@@ -9,6 +9,7 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
@@ -300,7 +301,7 @@ public final class SolarLifecycleTest {
     }
     static void hullPenaltyChecks() {
         for(Payload type:Payload.values()) {
-            MutableStat cargo=new MutableStat(2000f), hull=new MutableStat(10000f);
+            StatBonus cargo=new StatBonus(), hull=new StatBonus();
             MutableShipStatsAPI stats=proxy(MutableShipStatsAPI.class,(p,m,a)->{
                 if(m.getName().equals("getCargoMod")) return cargo;
                 if(m.getName().equals("getHullBonus")) return hull;
@@ -308,10 +309,10 @@ public final class SolarLifecycleTest {
             });
             JnePayloadHullmod plugin=new JnePayloadHullmod();
             plugin.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP,stats,type.marker);
-            check(cargo.getModifiedValue()==0f,"payload cargo penalty "+type);
-            check(Math.abs(hull.getModifiedValue()-(type.solar()?5000f:8000f))<0.01f,"payload hull penalty "+type);
+            check(cargo.computeEffective(2000f)==0f,"payload cargo penalty "+type);
+            check(Math.abs(hull.computeEffective(10000f)-(type.solar()?5000f:8000f))<0.01f,"payload hull penalty "+type);
             plugin.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP,stats,type.marker);
-            check(Math.abs(hull.getModifiedValue()-(type.solar()?5000f:8000f))<0.01f,"no penalty stacking "+type);
+            check(Math.abs(hull.computeEffective(10000f)-(type.solar()?5000f:8000f))<0.01f,"no penalty stacking "+type);
         }
     }
     public static void main(String[] args) {
