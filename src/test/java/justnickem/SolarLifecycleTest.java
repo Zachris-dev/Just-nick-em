@@ -59,7 +59,10 @@ public final class SolarLifecycleTest {
                 switch(m.getName()) {
                     case "getAllEntities": return new ArrayList<>(entities.values());
                     case "getEntityById": return entities.get(a[0]);
-                    case "getPlanets": return Arrays.asList(star(),planet());
+                    case "getPlanets":
+                        List<PlanetAPI> planets=new ArrayList<>();
+                        for(SectorEntityToken e:entities.values()) if(e instanceof PlanetAPI) planets.add((PlanetAPI)e);
+                        return planets;
                     case "addCustomEntity": return piece((String)a[2]);
                     case "removeEntity": entities.remove(((SectorEntityToken)a[0]).getId()); return zero(m.getReturnType());
                     case "addEntity": SectorEntityToken e=(SectorEntityToken)a[0]; entities.put(e.getId(),e); return zero(m.getReturnType());
@@ -112,6 +115,20 @@ public final class SolarLifecycleTest {
                     default: return zero(m.getReturnType());
                 }
             });
+        }
+        void moon(float orbitRadius) {
+            PlanetAPI moon=proxy(PlanetAPI.class,(p,m,a)->{
+                switch(m.getName()) {
+                    case "getId": return "moon";
+                    case "getName": return "Test Moon";
+                    case "isMoon": return true;
+                    case "getOrbitFocus": return planet;
+                    case "getCircularOrbitRadius": return orbitRadius;
+                    case "getRadius": return 50f;
+                    default: return zero(m.getReturnType());
+                }
+            });
+            entities.put(moon.getId(),moon);
         }
         SectorEntityToken piece(String type) {
             final String id="piece"+(++nextId);
@@ -206,6 +223,16 @@ public final class SolarLifecycleTest {
             f.deploy(type); f.verify(type); f.recover(); f.verifyRemoved(false);
             Fixture barren=new Fixture("high_gravity");
             check(!JneSolar.deployable(barren.planet,type),"no benefit");
+            check(JneSolar.deploymentBlock(barren.planet,type).contains("no additional"),"explain no benefit");
+            Fixture cramped=new Fixture("farmland_rich");
+            cramped.moon(469f);
+            check(!JneSolar.deployable(cramped.planet,type),"insufficient clearance");
+            String reason=JneSolar.deploymentBlock(cramped.planet,type);
+            check(reason.contains("Insufficient orbital clearance") && reason.contains("Test Moon"),"explain nearby moon");
+            Fixture clear=new Fixture("farmland_rich");
+            clear.moon(470f);
+            check(JneSolar.deployable(clear.planet,type),"clearance boundary allowed");
+            check(JneSolar.deploymentBlock(clear.planet,type)==null,"no block at boundary");
             check(JneSolar.deployable(new Fixture(Conditions.HOT).planet,type)==type.shades(),"hot only");
             check(JneSolar.deployable(new Fixture(Conditions.POOR_LIGHT).planet,type)==type.mirrors(),"light only");
             for(String agriculture:new String[]{"farmland_poor","farmland_adequate","farmland_rich","farmland_bountiful",Conditions.WATER_SURFACE})

@@ -59,16 +59,30 @@ final class JneSolar {
         return Policy.canRecoverSolar(type,active(p.getMarket(),Conditions.SOLAR_ARRAY),inhabited,protectedArray(p),true)?type:null;
     }
     static boolean deployable(PlanetAPI p,Payload type) {
-        if(p==null || protectedArray(p) || p.isMoon() || !(p.getOrbitFocus() instanceof PlanetAPI) ||
-            !((PlanetAPI)p.getOrbitFocus()).isStar() || !(p.getCircularOrbitPeriod()>0f)) return false;
-        // Match vanilla clearance from nearby moons.
-        for(PlanetAPI other:((StarSystemAPI)p.getContainingLocation()).getPlanets())
-            if(other.getOrbitFocus()==p && other.getCircularOrbitRadius()<p.getRadius()+other.getRadius()+320f) return false;
+        return deploymentBlock(p,type)==null;
+    }
+    /** A single source of truth for both eligibility and the player-facing explanation. */
+    static String deploymentBlock(PlanetAPI p,Payload type) {
+        if(p==null) return "No suitable planet selected.";
+        if(type==null || !type.solar()) return "No solar array payload.";
+        if(protectedArray(p)) return "This planet or its orbital infrastructure is protected.";
+        if(p.isMoon()) return "Solar array deployment around moons is not supported.";
+        if(!(p.getOrbitFocus() instanceof PlanetAPI) ||
+            !((PlanetAPI)p.getOrbitFocus()).isStar() || !(p.getCircularOrbitPeriod()>0f))
+            return "The planet has no suitable stellar orbit for a synchronized array.";
+        for(PlanetAPI other:((StarSystemAPI)p.getContainingLocation()).getPlanets()) {
+            if(other.getOrbitFocus()==p && other.getCircularOrbitRadius()<p.getRadius()+other.getRadius()+320f) {
+                String name=other.getName();
+                return "Insufficient orbital clearance: "+(name==null || name.isEmpty()?"a nearby moon":name)+" orbits too close to the planet for safe array deployment.";
+            }
+        }
         MarketAPI m=p.getMarket();
+        if(raw(m,Conditions.SOLAR_ARRAY)) return "This planet already has a solar array condition.";
         boolean agricultural=active(m,Conditions.WATER_SURFACE) || active(m,"farmland_poor") ||
             active(m,"farmland_adequate") || active(m,"farmland_rich") || active(m,"farmland_bountiful");
-        return Policy.canDeploySolar(type,raw(m,Conditions.SOLAR_ARRAY),active(m,Conditions.HOT),
-            active(m,Conditions.POOR_LIGHT),agricultural);
+        if(!Policy.canDeploySolar(type,false,active(m,Conditions.HOT),active(m,Conditions.POOR_LIGHT),agricultural))
+            return "This "+type.label.toLowerCase(Locale.ROOT)+" would provide no additional environmental or agricultural benefit.";
+        return null;
     }
     static String benefits(PlanetAPI p,Payload type) {
         MarketAPI m=p.getMarket();

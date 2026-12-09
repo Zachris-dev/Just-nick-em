@@ -71,20 +71,53 @@ public final class JneCommand extends BaseCommandPlugin {
         }
         return result;
     }
+    private boolean hasSolarPayload() {
+        for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
+            Payload p=carried(ship);
+            if(p!=null && p.solar()) return true;
+        }
+        return false;
+    }
+    private String solarDeploymentExplanation(PlanetAPI planet) {
+        Set<String> reasons=new LinkedHashSet<String>();
+        for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
+            Payload p=carried(ship);
+            if(p==null || !p.solar()) continue;
+            String blocked=JneSolar.deploymentBlock(planet,p);
+            if(blocked!=null) reasons.add(blocked);
+            else if(ship.isFlagship()) reasons.add("Transfer your flagship designation to another ship.");
+            else if(officer(ship)) reasons.add("Unassign the officer from the loaded transport.");
+            else if(ship.isStation() || ship.isFighterWing()) reasons.add("The loaded transport is not an eligible fleet member.");
+        }
+        return reasons.isEmpty()?"No eligible solar array transport.":String.join("\n",reasons);
+    }
     @Override public boolean execute(String ruleId, final InteractionDialogAPI dialog, List<Token> params, Map<String,MemoryAPI> memoryMap) {
         if(dialog==null || params.isEmpty() || Global.getSector().getPlayerFleet()==null) return false;
         final SectorEntityToken target=dialog.getInteractionTarget();
         String action=params.get(0).getString(memoryMap);
         if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target);
         if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
-        if("planetDeployable".equals(action)) return target instanceof PlanetAPI && !pool(target,false).isEmpty();
+        if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload();
+        if("planetDeployBlocked".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload() && pool(target,false).isEmpty();
+        if("explainSolarBlock".equals(action)) {
+            PlanetAPI p=JneSolar.planet(target);
+            if(p==null || !pool(target,false).isEmpty()) return false;
+            dialog.getOptionPanel().setEnabled("jne_deploy",false);
+            dialog.getOptionPanel().setTooltip("jne_deploy",solarDeploymentExplanation(p));
+            return true;
+        }
         if("planetNoTransport".equals(action)) return target instanceof PlanetAPI && recoverable(target) && pool(target,true).isEmpty();
         if("noTransport".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target) && pool(target,true).isEmpty();
         if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
         final boolean recover="recover".equals(action);
         List<FleetMemberAPI> choices=pool(target,recover);
-        if(choices.isEmpty()) { dialog.getTextPanel().addPara("No eligible transport. Unassign its officer and check cargo capacity."); return false; }
+        if(choices.isEmpty()) {
+            PlanetAPI p=JneSolar.planet(target);
+            dialog.getTextPanel().addPara(!recover && p!=null?solarDeploymentExplanation(p):
+                "No eligible transport. Unassign its officer and check cargo capacity.");
+            return false;
+        }
         final PlanetAPI planet=JneSolar.planet(target);
         final Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(!recover && planet!=null) {
@@ -103,7 +136,7 @@ public final class JneCommand extends BaseCommandPlugin {
                     if(picked.size()!=1) return;
                     FleetMemberAPI ship=picked.get(0);
                     if(!pool(target,recover).contains(ship)) {
-                        dialog.getTextPanel().addPara("The target or transport is no longer eligible."); return;
+                        dialog.getTextPanel().addPara(!recover && planet!=null && pool(target,false).isEmpty()?solarDeploymentExplanation(planet):"The target or transport is no longer eligible."); return;
                     }
                     try {
                         Payload payload=recover?recoveryPayload(target):carried(ship);
