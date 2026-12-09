@@ -28,3 +28,6 @@ for r in rules:
         assert len(r['options'].split(':')[-1].split())>2
         assert r['script'] in ('JneCommand describeRecovery','JneCommand describeDeployment')
 print('PASS: mod metadata, hullmod definitions, rule IDs and CSV shape')
+
+compile((root/'tools/build.py').read_text(), 'tools/build.py', 'exec')
+print('PASS: Python build script syntax')
