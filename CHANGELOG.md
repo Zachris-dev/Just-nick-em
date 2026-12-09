@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6 — cargo threshold, Codex and artwork
+- Lower comm relay, nav buoy and sensor array cargo requirement to 780; solar remains 2,000.
+- Preserve refit narrative; add separate Codex descriptions.
+- Replace placeholder shields icon with native equipment map icons and solar condition artwork.
+
 ## 0.2.5 — tooltip and interaction fixes
 - Narrative descriptions and explicit tooltip effects for all six payloads; avoid raw percent formatting, handle Codex without a ship.
 - Attach direct array recovery to native RC10 StellarMirrorOptions and StellarShadeOptions triggers.

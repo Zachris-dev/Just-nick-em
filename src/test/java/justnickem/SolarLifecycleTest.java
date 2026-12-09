@@ -320,6 +320,18 @@ public final class SolarLifecycleTest {
                 for(String paragraph:rendered) String.format(Locale.ROOT,paragraph);
                 String desc=String.join(" ",rendered);
                 check(desc.contains("zero") && desc.contains(type.solar()?"50 percent":"20 percent"),"codex no-ship tooltip "+type);
+                boolean oldMode=Global.CODEX_TOOLTIP_MODE;
+                try {
+                    Global.CODEX_TOOLTIP_MODE=false;
+                    String refit=String.format(Locale.ROOT,"%s",plugin.getDescriptionParam(0,size));
+                    Global.CODEX_TOOLTIP_MODE=true;
+                    String codex=String.format(Locale.ROOT,"%s",plugin.getDescriptionParam(0,size));
+                    check(!refit.equals(codex),"separate Codex and refit prose "+type);
+                    check(refit.contains(type.solar()?"not long for this galaxy":"fatally compromised"),"original refit narrative "+type);
+                    check(codex.contains(type.solar()?"duct tape and prayer":"780 units of cargo capacity"),"Codex narrative "+type);
+                    String.format(Locale.ROOT,refit);
+                    String.format(Locale.ROOT,codex);
+                } finally { Global.CODEX_TOOLTIP_MODE=oldMode; }
                 check(!plugin.hasSModEffect(),"no S-mod effect");
                 check(plugin.getDescriptionParam(1,size).equals(type.solar()?"50 percent":"20 percent"),"description parameter");
             }
@@ -331,21 +343,21 @@ public final class SolarLifecycleTest {
         }
     }
     public static void main(String[] args) {
-        hullPenaltyChecks();
         // Vanilla raid constructor reads UI colors from Global settings.
         Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->{
             if(m.getName().equals("getColor")) return Color.WHITE;
             if(m.getName().equals("getInt")) {
-                if("jneInfrastructureTransportCapacity".equals(a[0])) return 800;
+                if("jneInfrastructureTransportCapacity".equals(a[0])) return 780;
                 if("jneSolarTransportCapacity".equals(a[0])) return 2000;
             }
             return zero(m.getReturnType());
         }));
+        hullPenaltyChecks();
         // Exercise the real campaign command's capacity filter with the same API the ship picker uses.
         JneCommand command=new JneCommand();
         transportChecks(command);
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
-        for(float cargo:new float[]{799f,800f,900f,1500f,1999f,2000f,2500f}) {
+        for(float cargo:new float[]{779f,780f,781f,799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{
                 if(m.getName().equals("getCargoCapacity")) {
                     if(m.getReturnType()==int.class) return Integer.valueOf((int)cargo);
@@ -355,7 +367,7 @@ public final class SolarLifecycleTest {
                 return zero(m.getReturnType());
             });
             for(Payload type:Payload.values())
-                check(command.eligibleRecovery(transport,type)==(cargo>=(type.solar()?2000:800)),
+                check(command.eligibleRecovery(transport,type)==(cargo>=(type.solar()?2000:780)),
                     "production filter "+cargo+" "+type);
         }
         for(Payload type:Payload.values()) if(type.solar()) {

@@ -21,17 +21,17 @@ public class PolicyTest {
         }
         check(Policy.domain("stable_location")==null,"empty location");
         check(Policy.domain("stellar_mirror")==null,"solar out of scope");
-        check(!Policy.eligible(799.99f,800,false,false,false,false),"below");
-        check(Policy.eligible(800,800,false,false,false,false),"exact");
-        check(Policy.eligible(2000,800,false,false,false,false),"above");
-        check(!Policy.eligible(900,800,true,false,false,false),"flagship");
-        check(!Policy.eligible(900,800,false,true,false,false),"officer");
-        check(!Policy.eligible(900,800,false,false,true,false),"special hull");
-        check(!Policy.eligible(900,800,false,false,false,true),"already loaded");
-        check(!Policy.eligible(Float.NaN,800,false,false,false,false),"invalid cargo");
+        check(!Policy.eligible(779.99f,780,false,false,false,false),"below");
+        check(Policy.eligible(780,780,false,false,false,false),"exact");
+        check(Policy.eligible(2000,780,false,false,false,false),"above");
+        check(!Policy.eligible(900,780,true,false,false,false),"flagship");
+        check(!Policy.eligible(900,780,false,true,false,false),"officer");
+        check(!Policy.eligible(900,780,false,false,true,false),"special hull");
+        check(!Policy.eligible(900,780,false,false,false,true),"already loaded");
+        check(!Policy.eligible(Float.NaN,780,false,false,false,false),"invalid cargo");
         for(Payload p:Payload.values()) {
-            int required=Policy.requiredCapacity(p,800,2000);
-            check(required==(p.solar()?2000:800),"payload-specific capacity");
+            int required=Policy.requiredCapacity(p,780,2000);
+            check(required==(p.solar()?2000:780),"payload-specific capacity");
             check(Policy.eligible(2000,required,false,false,false,false),"pristine Atlas");
             check(Policy.eligible(1500,required,false,false,false,false)==!p.solar(),"compromised Atlas");
             check(!Policy.eligible(required-0.01f,required,false,false,false,false),"just below threshold");
