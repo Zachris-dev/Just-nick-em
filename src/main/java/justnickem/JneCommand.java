@@ -75,9 +75,12 @@ public final class JneCommand extends BaseCommandPlugin {
         if(dialog==null || params.isEmpty() || Global.getSector().getPlayerFleet()==null) return false;
         final SectorEntityToken target=dialog.getInteractionTarget();
         String action=params.get(0).getString(memoryMap);
-        if("recoverable".equals(action)) return recoverable(target);
-        if("noTransport".equals(action)) return recoverable(target) && pool(target,true).isEmpty();
-        if("deployable".equals(action)) return !pool(target,false).isEmpty();
+        if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target);
+        if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
+        if("planetDeployable".equals(action)) return target instanceof PlanetAPI && !pool(target,false).isEmpty();
+        if("planetNoTransport".equals(action)) return target instanceof PlanetAPI && recoverable(target) && pool(target,true).isEmpty();
+        if("noTransport".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target) && pool(target,true).isEmpty();
+        if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
         final boolean recover="recover".equals(action);
         List<FleetMemberAPI> choices=pool(target,recover);

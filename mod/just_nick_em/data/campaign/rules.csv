@@ -7,3 +7,9 @@ HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
 jne_deployOpt,COB_AddOptions,JneCommand deployable,,,28:jne_deploy:Deploy recovered Domain-era equipment,
 jne_recoverSelected,DialogOptionSelected,$option == jne_recover,JneCommand recover,,,
 jne_deploySelected,DialogOptionSelected,$option == jne_deploy,JneCommand deploy,,,
+jne_planetRecoverOpt,PopulateOptions,JneCommand planetRecoverable,,,28:jne_recover:Dismantle orbital solar array for transport,
+jne_planetDeployOpt,PopulateOptions,JneCommand planetDeployable,,,28:jne_deploy:Deploy recovered solar array,
+jne_planetRecoverNoShip,DisableIndividualOptions,JneCommand planetNoTransport,"SetEnabled jne_recover false
+SetTooltip jne_recover ""Requires an unassigned non-flagship transport with sufficient cargo capacity.""",,,
+jne_planetRecoverHostile,DisableIndividualOptions,"JneCommand planetRecoverable
+HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
