@@ -12,6 +12,7 @@ import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.loading.VariantSource;
@@ -308,6 +309,19 @@ public final class SolarLifecycleTest {
                 return zero(m.getReturnType());
             });
             JnePayloadHullmod plugin=new JnePayloadHullmod();
+            plugin.init(proxy(HullModSpecAPI.class,(p,m,a)->m.getName().equals("getId")?type.marker:zero(m.getReturnType())));
+            for(ShipAPI.HullSize size:ShipAPI.HullSize.values()) {
+                List<String> rendered=new ArrayList<>();
+                TooltipMakerAPI tooltip=proxy(TooltipMakerAPI.class,(p,m,a)->{
+                    if(m.getName().equals("addPara")) rendered.add(String.valueOf(a[0]));
+                    return zero(m.getReturnType());
+                });
+                plugin.addPostDescriptionSection(tooltip,size,null,400f,true);
+                String desc=String.join(" ",rendered);
+                check(desc.contains("zero") && desc.contains(type.solar()?"50 percent":"20 percent"),"codex no-ship tooltip "+type);
+                check(!plugin.hasSModEffect(),"no S-mod effect");
+                check(plugin.getDescriptionParam(1,size).equals(type.solar()?"50 percent":"20 percent"),"description parameter");
+            }
             plugin.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP,stats,type.marker);
             check(cargo.computeEffective(2000f)==0f,"payload cargo penalty "+type);
             check(Math.abs(hull.computeEffective(10000f)-(type.solar()?5000f:8000f))<0.01f,"payload hull penalty "+type);
