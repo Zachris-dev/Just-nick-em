@@ -7,6 +7,7 @@ import com.fs.starfarer.api.campaign.econ.MarketAPI;
 public final class JnePayloadHullmod extends BaseHullMod {
     @Override public void applyEffectsBeforeShipCreation(ShipAPI.HullSize size, MutableShipStatsAPI stats, String id) {
         stats.getCargoMod().modifyMult(id,0f);
+        stats.getHullBonus().modifyMult(id,Policy.payloadHullMultiplier(id));
     }
     // Hidden and permanent, but valid on the ship. Never let the refit UI add/remove it.
     @Override public boolean isApplicableToShip(ShipAPI ship) { return true; }

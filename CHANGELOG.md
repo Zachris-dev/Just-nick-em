@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4 — transport integrity and selection
+- Payload hullmods reduce maximum hull by 20% for objectives, 50% for solar arrays.
+- Click a ship icon or its text control to select the transport.
+
 ## 0.2.3 — staged arrays and interaction improvements
 - Restore descriptive planetary and Domain menus; keep dialog controls concise.
 - Recover entire arrays via direct component or planet interaction; deploy only on planet.
