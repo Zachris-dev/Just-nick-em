@@ -131,7 +131,7 @@ final class JneTestSystems {
     private static void finish(StarSystemAPI system) {
         // The third parameter is false to preserve precisely controlled market conditions.
         system.autogenerateHyperspaceJumpPoints(false,true,false);
-        SectorEntityToken terrain=Misc.getHyperspaceTerrain();
+        CampaignTerrainAPI terrain=Misc.getHyperspaceTerrain();
         if(terrain!=null && terrain.getPlugin() instanceof HyperspaceTerrainPlugin) {
             HyperspaceTerrainPlugin plugin=(HyperspaceTerrainPlugin)terrain.getPlugin();
             NebulaEditor editor=new NebulaEditor(plugin);
