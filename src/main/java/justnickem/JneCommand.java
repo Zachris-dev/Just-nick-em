@@ -63,7 +63,7 @@ public final class JneCommand extends BaseCommandPlugin {
         PlanetAPI planet=JneSolar.planet(target);
         Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(recover && !recoverable(target)) return result;
-        if(!recover && planet==null && (wanted==null || protectedTarget(target))) return result;
+        if(!recover && (JneSolar.component(target) || planet==null && (wanted==null || protectedTarget(target)))) return result;
         List<FleetMemberAPI> members=fleet().getMembersListCopy();
         if(!recover && members.size()<=1) return result;
         for(FleetMemberAPI ship:members) {
@@ -103,7 +103,8 @@ public final class JneCommand extends BaseCommandPlugin {
         if("describeRecovery".equals(action)) {
             Payload p=recoveryPayload(target);
             if(p==null) return false;
-            dialog.getTextPanel().addPara("Recover: dismantle the "+p.label+" and load it onto a transport. "+
+            PlanetAPI parent=JneSolar.planet(target);
+            dialog.getTextPanel().addPara("Recover: dismantle the entire "+p.label+(parent==null?"":" around "+parent.getName())+" and load it onto a transport. "+
                 recoveryExplanation(target)+" Its cargo capacity will be occupied until the ship is sacrificed to deploy the installation.");
             return true;
         }
@@ -127,7 +128,9 @@ public final class JneCommand extends BaseCommandPlugin {
             }
             return true;
         }
-        if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target);
+        if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && !JneSolar.component(target) && recoverable(target);
+        if("componentRecoverable".equals(action)) return JneSolar.component(target) && recoverable(target);
+        if("componentNoTransport".equals(action)) return JneSolar.component(target) && recoverable(target) && pool(target,true).isEmpty();
         if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
         if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload();
         if("planetDeployBlocked".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload() && pool(target,false).isEmpty();
@@ -145,7 +148,7 @@ public final class JneCommand extends BaseCommandPlugin {
             dialog.getOptionPanel().setTooltip("jne_recover",recoveryExplanation(target));
             return true;
         }
-        if("noTransport".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target) && pool(target,true).isEmpty();
+        if("noTransport".equals(action)) return !(target instanceof PlanetAPI) && !JneSolar.component(target) && recoverable(target) && pool(target,true).isEmpty();
         if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
         final boolean recover="recover".equals(action);
@@ -160,15 +163,13 @@ public final class JneCommand extends BaseCommandPlugin {
         final PlanetAPI planet=JneSolar.planet(target);
         final Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
 
-        dialog.showFleetMemberPickerDialog(
-            recover?"Select transport": "Select transport to sacrifice",
-            recover?"Recover":"Deploy","Cancel",4,6,64f,true,false,choices,
+        JneShipPicker.show(dialog,recover,choices,
             new FleetMemberPickerListener() {
                 @Override public void cancelledFleetMemberPicking() {}
                 @Override public void pickedFleetMembers(List<FleetMemberAPI> picked) {
                     if(picked.size()!=1) return;
                     FleetMemberAPI ship=picked.get(0);
-                    if(!pool(target,recover).contains(ship)) {
+                    if(!pool(target,recover).contains(ship) || (planet!=null && JneSolar.planet(target)!=planet)) {
                         dialog.getTextPanel().addPara(!recover && planet!=null && pool(target,false).isEmpty()?solarDeploymentExplanation(planet):"The target or transport is no longer eligible."); return;
                     }
                     try {

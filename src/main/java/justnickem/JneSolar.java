@@ -16,7 +16,13 @@ final class JneSolar {
         return e!=null && (MIRROR.equals(e.getCustomEntityType()) || SHADE.equals(e.getCustomEntityType()));
     }
     static PlanetAPI planet(SectorEntityToken target) {
-        if(component(target)) target=target.getOrbitFocus();
+        if(component(target)) {
+            SectorEntityToken parent=target.getOrbitFocus();
+            if(target.getContainingLocation()==null ||
+                target.getContainingLocation().getEntityById(target.getId())!=target ||
+                parent==null || parent.getContainingLocation()!=target.getContainingLocation()) return null;
+            target=parent;
+        }
         if(!(target instanceof PlanetAPI)) return null;
         PlanetAPI p=(PlanetAPI)target;
         return !p.isStar() && p.getMarket()!=null && p.getContainingLocation() instanceof StarSystemAPI &&
@@ -58,6 +64,18 @@ final class JneSolar {
         Payload type=type(components(p));
         return Policy.canRecoverSolar(type,active(p.getMarket(),Conditions.SOLAR_ARRAY),inhabited,protectedArray(p),true)?type:null;
     }
+    static boolean agricultural(MarketAPI m) {
+        return active(m,Conditions.WATER_SURFACE) || active(m,"farmland_poor") ||
+            active(m,"farmland_adequate") || active(m,"farmland_rich") || active(m,"farmland_bountiful");
+    }
+    /** Only our own operational arrays can be completed; original Domain arrays retain vanilla effects. */
+    static Payload installedSubtype(PlanetAPI p) {
+        if(p==null || !active(p.getMarket(),Conditions.SOLAR_ARRAY)) return null;
+        MarketConditionAPI c=p.getMarket().getCondition(Conditions.SOLAR_ARRAY);
+        if(c==null || !(c.getPlugin() instanceof JneSolarCondition)) return null;
+        Payload installed=((JneSolarCondition)c.getPlugin()).subtype();
+        return installed!=null && installed==type(components(p))?installed:null;
+    }
     static boolean deployable(PlanetAPI p,Payload type) {
         return deploymentBlock(p,type)==null;
     }
@@ -77,20 +95,30 @@ final class JneSolar {
             }
         }
         MarketAPI m=p.getMarket();
-        if(raw(m,Conditions.SOLAR_ARRAY)) return "This planet already has a solar array condition.";
-        boolean agricultural=active(m,Conditions.WATER_SURFACE) || active(m,"farmland_poor") ||
-            active(m,"farmland_adequate") || active(m,"farmland_rich") || active(m,"farmland_bountiful");
-        if(!Policy.canDeploySolar(type,false,active(m,Conditions.HOT),active(m,Conditions.POOR_LIGHT),agricultural))
+        if(raw(m,Conditions.SOLAR_ARRAY)) {
+            Payload existing=installedSubtype(p);
+            if(existing==null) return "The existing solar array is a Domain installation, suppressed, or has inconsistent components.";
+            if(existing==Payload.MIXED) return "This planet already has a complete mixed solar array.";
+            if(Policy.missingSolar(existing,type)==null) return "This payload contains no missing component for the existing "+existing.label+".";
+            if(!Policy.canCompleteSolar(existing,type,active(m,Conditions.HOT),active(m,Conditions.POOR_LIGHT),agricultural(m)))
+                return "Completing this array would provide no additional environmental or agricultural benefit.";
+            return null;
+        }
+        if(!Policy.canDeploySolar(type,false,active(m,Conditions.HOT),active(m,Conditions.POOR_LIGHT),agricultural(m)))
             return "This "+type.label.toLowerCase(Locale.ROOT)+" would provide no additional environmental or agricultural benefit.";
         return null;
     }
     static String benefits(PlanetAPI p,Payload type) {
         MarketAPI m=p.getMarket();
+        Payload existing=installedSubtype(p);
+        Payload adding=existing==null?type:Policy.missingSolar(existing,type);
+        if(adding==null) return "";
         List<String> result=new ArrayList<String>();
-        if(type.shades() && active(m,Conditions.HOT)) result.add("suppresses Hot");
-        if(type.mirrors() && active(m,Conditions.POOR_LIGHT)) result.add("suppresses Poor Light");
-        if(active(m,Conditions.WATER_SURFACE) || active(m,"farmland_poor") || active(m,"farmland_adequate") ||
-            active(m,"farmland_rich") || active(m,"farmland_bountiful")) result.add("+2 food production");
+        if(existing!=null) result.add("completes "+existing.label+" as a Mixed Solar Array");
+        if(adding.shades() && active(m,Conditions.HOT)) result.add("suppresses Hot");
+        if(adding.mirrors() && active(m,Conditions.POOR_LIGHT)) result.add("suppresses Poor Light");
+        if(agricultural(m)) result.add(existing==null?"+"+Policy.foodBonus(type)+" food production":"+1 additional food production (+2 total)");
+        if(existing!=null && type==Payload.MIXED) result.add("redundant components are expended");
         return String.join("; ",result);
     }
     private static void removePieces(Policy.Transaction tx,PlanetAPI p) {
@@ -127,15 +155,34 @@ final class JneSolar {
     }
     static void deploy(Policy.Transaction tx,PlanetAPI p,Payload type) {
         final MarketAPI m=p.getMarket();
-        // Replacing a destroyed array clears its old inert superstructure, never recovers it.
-        removePieces(tx,p);
-        setType(tx,p,type);
-        if(type.mirrors()) {
+        if(!deployable(p,type)) throw new IllegalStateException(deploymentBlock(p,type));
+        final Payload existing=installedSubtype(p);
+        final Payload adding=existing==null?type:Policy.missingSolar(existing,type);
+        if(existing==null) {
+            // Replacing a destroyed array clears its inert superstructure.
+            removePieces(tx,p);
+            setType(tx,p,type);
+        }
+        if(adding.mirrors()) {
             addPiece(tx,p,MIRROR,"Stellar Mirror Beta",-30f,270f);
             addPiece(tx,p,MIRROR,"Stellar Mirror Gamma",0f,270f);
             addPiece(tx,p,MIRROR,"Stellar Mirror Delta",30f,270f);
         }
-        if(type.shades()) addPiece(tx,p,SHADE,"Stellar Shade Psi",180f,295f);
+        if(adding.shades()) addPiece(tx,p,SHADE,"Stellar Shade Psi",180f,295f);
+        if(existing!=null) {
+            // Keep the condition object and existing pieces. Reapply under the new subtype.
+            // Undo changes metadata BEFORE reapplying, so ownership and food restore correctly.
+            final MemoryAPI mem=p.getMemoryWithoutUpdate();
+            tx.step(()->{
+                mem.set(JneSolarCondition.TYPE_KEY,Payload.MIXED.domain);
+                m.reapplyConditions();
+                if(installedSubtype(p)!=Payload.MIXED) throw new IllegalStateException("Mixed upgrade failed");
+            },()->{
+                mem.set(JneSolarCondition.TYPE_KEY,existing.domain);
+                m.reapplyConditions();
+            });
+            return;
+        }
         tx.step(()->{
             m.addCondition(Conditions.SOLAR_ARRAY);
             MarketConditionAPI condition=m.getCondition(Conditions.SOLAR_ARRAY);

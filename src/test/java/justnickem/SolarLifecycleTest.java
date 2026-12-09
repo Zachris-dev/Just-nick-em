@@ -199,11 +199,11 @@ public final class SolarLifecycleTest {
             check(content.contains("hot")==type.shades(),"tooltip heat effect");
             check(content.contains("mirrors")==type.mirrors(),"tooltip physical mirrors");
             check(content.contains("shades")==type.shades(),"tooltip physical shades");
-            check(content.contains("food production by 2"),"tooltip food bonus");
+            check(content.contains("food production by "+Policy.foodBonus(type)),"tooltip food bonus");
             check(suppressed.contains(Conditions.HOT)==type.shades(),"selective heat");
             check(suppressed.contains(Conditions.POOR_LIGHT)==type.mirrors(),"selective light");
             check(!suppressed.contains("high_gravity"),"unrelated gravity active");
-            check(food.getModifiedValue()==2f,"food bonus exactly two");
+            check(food.getModifiedValue()==Policy.foodBonus(type),"food bonus matches subtype");
             check(JneSolar.type(JneSolar.components(planet))==type,"physical subtype matches");
             check(JneSolar.components(planet).size()==(type.mirrors()?3:0)+(type.shades()?1:0),"physical count");
             for(SectorEntityToken e:JneSolar.components(planet)) {
@@ -357,9 +357,45 @@ public final class SolarLifecycleTest {
             for(String agriculture:new String[]{"farmland_poor","farmland_adequate","farmland_rich","farmland_bountiful",Conditions.WATER_SURFACE})
                 check(JneSolar.deployable(new Fixture(agriculture).planet,type),"potential agriculture "+agriculture);
         }
+        // Complete either single-type array using the complementary or mixed payload.
+        for(Payload first:new Payload[]{Payload.MIRROR,Payload.SHADE}) {
+            Payload other=first==Payload.MIRROR?Payload.SHADE:Payload.MIRROR;
+            for(Payload incoming:new Payload[]{other,Payload.MIXED}) {
+                Fixture f=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
+                f.deploy(first); f.verify(first);
+                List<SectorEntityToken> oldPieces=JneSolar.components(f.planet);
+                MarketConditionAPI originalCondition=f.market.getCondition(Conditions.SOLAR_ARRAY);
+                for(SectorEntityToken part:oldPieces) check(JneSolar.planet(part)==f.planet,"direct component parent");
+                check(!JneSolar.deployable(f.planet,first),"duplicate component rejected");
+                check(JneSolar.deployable(f.planet,incoming),"complementary payload allowed");
+                check(JneSolar.benefits(f.planet,incoming).contains("+1 additional food"),"preview incremental bonus");
+                Policy.Transaction tx=new Policy.Transaction();
+                JneSolar.deploy(tx,f.planet,incoming); f.verify(Payload.MIXED);
+                check(JneSolar.components(f.planet).containsAll(oldPieces),"existing components retained");
+                check(f.market.getCondition(Conditions.SOLAR_ARRAY)==originalCondition,"same native condition");
+                tx.rollback(); f.verify(first);
+                check(JneSolar.components(f.planet).equals(oldPieces),"rollback restores original components");
+                f.deploy(incoming); f.verify(Payload.MIXED);
+                f.market.reapplyConditions(); f.verify(Payload.MIXED);
+                check(JneSolar.recoverable(f.planet,false)==Payload.MIXED,"completed array recovers mixed");
+                for(SectorEntityToken part:JneSolar.components(f.planet)) check(JneSolar.planet(part)==f.planet,"either mixed component finds parent");
+                f.raid(); f.verifyRemoved(true);
+                check(JneSolar.recoverable(f.planet,false)==null,"destroyed mixed not recoverable");
+            }
+            Fixture farmOnly=new Fixture("farmland_rich");
+            farmOnly.deploy(first);
+            check(JneSolar.deployable(farmOnly.planet,other),"agricultural upgrade alone allowed");
+            farmOnly.deploy(other);
+            check(farmOnly.food.getModifiedValue()==2f,"agricultural upgrade two total");
+            Fixture noBenefit=new Fixture(first==Payload.MIRROR?Conditions.POOR_LIGHT:Conditions.HOT);
+            noBenefit.deploy(first);
+            check(!JneSolar.deployable(noBenefit.planet,other),"no added benefit rejected");
+        }
         Fixture original=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
         original.piece("stellar_mirror"); original.market.addCondition(Conditions.SOLAR_ARRAY);
         check(original.suppressed.contains(Conditions.HOT)&&original.suppressed.contains(Conditions.POOR_LIGHT),"untouched vanilla behaviour");
+        check(original.food.getModifiedValue()==2f,"vanilla food remains two");
+        check(!JneSolar.deployable(original.planet,Payload.SHADE),"untouched Domain cannot be upgraded");
         original.recover(); original.verifyRemoved(false);
         Fixture existing=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich");
         existing.suppressed.add(Conditions.HOT);

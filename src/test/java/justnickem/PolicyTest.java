@@ -37,6 +37,16 @@ public class PolicyTest {
             check(!Policy.eligible(required-0.01f,required,false,false,false,false),"just below threshold");
             check(Policy.eligible(required,required,false,false,false,false),"exact payload threshold");
         }
+        for(Payload first:new Payload[]{Payload.MIRROR,Payload.SHADE,Payload.MIXED}) {
+            check(Policy.foodBonus(first)==(first==Payload.MIXED?2:1),"food subtype");
+            for(Payload carried:Payload.values()) {
+                Payload missing=Policy.missingSolar(first,carried);
+                boolean expected=carried.solar() && (carried.mirrors()&&!first.mirrors() || carried.shades()&&!first.shades());
+                check((missing!=null)==expected,"missing component");
+                check(Policy.canCompleteSolar(first,carried,false,false,true)==expected,"food-only upgrade");
+                check(!Policy.canCompleteSolar(first,carried,false,false,false),"no upgrade benefit");
+            }
+        }
         check(Policy.solarType(false,false)==null,"no pieces");
         check(Policy.solarType(true,false)==Payload.MIRROR,"mirror subtype");
         check(Policy.solarType(false,true)==Payload.SHADE,"shade subtype");

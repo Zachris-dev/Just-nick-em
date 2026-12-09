@@ -12,7 +12,7 @@ import justnickem.Policy.Payload;
 public final class JneSolarCondition extends SolarArray {
     static final String TYPE_KEY = "$jne_solar_type";
     private boolean ownsHot, ownsLight;
-    private Payload subtype() {
+    Payload subtype() {
         if(market==null) return null;
         SectorEntityToken planet=market.getPrimaryEntity();
         if(planet==null) return null;
@@ -30,7 +30,7 @@ public final class JneSolarCondition extends SolarArray {
             market.suppressCondition(Conditions.POOR_LIGHT); ownsLight=true;
         }
         Industry industry=getIndustry();
-        if(industry!=null) industry.getSupplyBonusFromOther().modifyFlat(id,FARMING_BONUS,p.label);
+        if(industry!=null) industry.getSupplyBonusFromOther().modifyFlat(id,Policy.foodBonus(p),p.label);
     }
     @Override public void unapply(String id) {
         if(subtype()==null) { super.unapply(id); return; }
@@ -59,6 +59,6 @@ public final class JneSolarCondition extends SolarArray {
             tooltip.addPara("A combined network of orbital mirrors and shades regulates stellar illumination and heating.",10f);
             tooltip.addPara("Suppresses the Hot and Poor Light conditions when present.",10f);
         }
-        tooltip.addPara("Increases Farming or Aquaculture food production by "+FARMING_BONUS+".",10f);
+        tooltip.addPara("Increases Farming or Aquaculture food production by "+Policy.foodBonus(p)+".",10f);
     }
 }
