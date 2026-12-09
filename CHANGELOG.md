@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — interaction and tooltip corrections
+- Use one-word Recover and Deploy buttons with explanations in the interaction text panel.
+- Override the complete relocated solar array tooltip and name by subtype; keep vanilla condition ID.
+- Test the actual campaign command's 800/2,000 cargo filter against RC10 API doubles, including Colossus-sized cargo.
+- Distinguish the updated installation archives from older 0.2.0 builds; refuse sacrifice of the last fleet member.
+
 ## 0.2.0 — orbital solar arrays
 - Enforce separate configurable 800/2,000 effective cargo thresholds for stable-location and solar payloads; report the exact requirement when recovery is disabled.
 - Separate optional near-Core Test Systems companion mod; independent mod ID and install archive.

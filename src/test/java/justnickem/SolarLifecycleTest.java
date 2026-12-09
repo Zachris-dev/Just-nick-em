@@ -9,6 +9,9 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.graid.SolarArrayGroundRaidObjectivePluginImpl;
 import justnickem.Policy.Payload;
@@ -181,6 +184,21 @@ public final class SolarLifecycleTest {
         }
         void verify(Payload type) {
             check(JneSolar.raw(market,Conditions.SOLAR_ARRAY),"native condition present");
+            JneSolarCondition plugin=(JneSolarCondition)market.getCondition(Conditions.SOLAR_ARRAY).getPlugin();
+            check(plugin.getName().equals(type.label),"subtype-specific displayed name");
+            List<String> rendered=new ArrayList<>();
+            TooltipMakerAPI tooltip=proxy(TooltipMakerAPI.class,(p,m,a)->{
+                if((m.getName().equals("addPara") || m.getName().equals("addTitle")) && a!=null && a.length>0)
+                    rendered.add(String.valueOf(a[0]));
+                return zero(m.getReturnType());
+            });
+            plugin.createTooltip(tooltip,false);
+            String content=String.join(" ",rendered).toLowerCase(Locale.ROOT);
+            check(content.contains("poor light")==type.mirrors(),"tooltip light effect");
+            check(content.contains("hot")==type.shades(),"tooltip heat effect");
+            check(content.contains("mirrors")==type.mirrors(),"tooltip physical mirrors");
+            check(content.contains("shades")==type.shades(),"tooltip physical shades");
+            check(content.contains("food production by 2"),"tooltip food bonus");
             check(suppressed.contains(Conditions.HOT)==type.shades(),"selective heat");
             check(suppressed.contains(Conditions.POOR_LIGHT)==type.mirrors(),"selective light");
             check(!suppressed.contains("high_gravity"),"unrelated gravity active");
@@ -203,7 +221,30 @@ public final class SolarLifecycleTest {
     }
     public static void main(String[] args) {
         // Vanilla raid constructor reads UI colors from Global settings.
-        Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->m.getName().equals("getColor")?Color.WHITE:zero(m.getReturnType())));
+        Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->{
+            if(m.getName().equals("getColor")) return Color.WHITE;
+            if(m.getName().equals("getInt")) {
+                if("jneInfrastructureTransportCapacity".equals(a[0])) return 800;
+                if("jneSolarTransportCapacity".equals(a[0])) return 2000;
+            }
+            return zero(m.getReturnType());
+        }));
+        // Exercise the real campaign command's capacity filter with the same API the ship picker uses.
+        JneCommand command=new JneCommand();
+        ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
+        for(float cargo:new float[]{799f,800f,900f,1500f,1999f,2000f,2500f}) {
+            FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{
+                if(m.getName().equals("getCargoCapacity")) {
+                    if(m.getReturnType()==int.class) return Integer.valueOf((int)cargo);
+                    return Float.valueOf(cargo);
+                }
+                if(m.getName().equals("getVariant")) return emptyVariant;
+                return zero(m.getReturnType());
+            });
+            for(Payload type:Payload.values())
+                check(command.eligibleRecovery(transport,type)==(cargo>=(type.solar()?2000:800)),
+                    "production filter "+cargo+" "+type);
+        }
         for(Payload type:Payload.values()) if(type.solar()) {
             Fixture f=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich","high_gravity");
             SectorEntityToken unrelated=f.piece("unrelated");

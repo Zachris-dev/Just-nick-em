@@ -1,5 +1,6 @@
 package justnickem;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.impl.campaign.econ.SolarArray;
@@ -12,6 +13,7 @@ public final class JneSolarCondition extends SolarArray {
     static final String TYPE_KEY = "$jne_solar_type";
     private boolean ownsHot, ownsLight;
     private Payload subtype() {
+        if(market==null) return null;
         SectorEntityToken planet=market.getPrimaryEntity();
         if(planet==null) return null;
         Object value=planet.getMemoryWithoutUpdate().get(TYPE_KEY);
@@ -37,10 +39,26 @@ public final class JneSolarCondition extends SolarArray {
         Industry industry=getIndustry();
         if(industry!=null) industry.getSupplyBonusFromOther().unmodifyFlat(id);
     }
-    @Override protected void createTooltipAfterDescription(TooltipMakerAPI tooltip, boolean expanded) {
+    @Override public String getName() {
         Payload p=subtype();
-        if(p==null) { super.createTooltipAfterDescription(tooltip,expanded); return; }
-        String effects=p==Payload.MIXED?"Hot and Poor Light":p==Payload.MIRROR?"Poor Light":"Hot";
-        tooltip.addPara(p.label+": counters "+effects+". Increases Farming or Aquaculture food production by "+FARMING_BONUS+".",10f);
+        return p==null?super.getName():p.label;
+    }
+
+    /** Replace the entire description, not just the vanilla post-description effect section. */
+    @Override public void createTooltip(TooltipMakerAPI tooltip, boolean expanded) {
+        Payload p=subtype();
+        if(p==null) { super.createTooltip(tooltip,expanded); return; }
+        if(!Global.CODEX_TOOLTIP_MODE) tooltip.addTitle(p.label,market.getTextColorForFactionOrPlanet());
+        if(p==Payload.MIRROR) {
+            tooltip.addPara("Orbital mirrors redirect stellar light toward the planet's surface.",10f);
+            tooltip.addPara("Suppresses the Poor Light condition when present.",10f);
+        } else if(p==Payload.SHADE) {
+            tooltip.addPara("Orbital shades reduce the amount of stellar radiation reaching the planet's surface.",10f);
+            tooltip.addPara("Suppresses the Hot condition when present.",10f);
+        } else {
+            tooltip.addPara("A combined network of orbital mirrors and shades regulates stellar illumination and heating.",10f);
+            tooltip.addPara("Suppresses the Hot and Poor Light conditions when present.",10f);
+        }
+        tooltip.addPara("Increases Farming or Aquaculture food production by "+FARMING_BONUS+".",10f);
     }
 }
