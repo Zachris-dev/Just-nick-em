@@ -47,7 +47,7 @@ jobs:
           name: just_nick_em-0.2.0_for_0.98.5a-RC10
           path: |
             dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip
-            dist/just_nick_em-0.2.0_TEST_SYSTEMS_for_0.98.5a-RC10.zip
+            dist/just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip
           if-no-files-found: error
       - name: Create private development prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -56,5 +56,5 @@ jobs:
         run: |
           tag=v0.2.0-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip dist/just_nick_em-0.2.0_TEST_SYSTEMS_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.2.0 — Starsector 0.98.5a-RC10" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Includes stable-location installations and subtype-specific solar arrays."
+            gh release create "$tag" dist/just_nick_em-0.2.0_for_0.98.5a-RC10.zip dist/just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.2.0 — Starsector 0.98.5a-RC10" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Includes the normal mod and a separate optional Test Systems companion. Install both for a fresh test campaign."
           fi

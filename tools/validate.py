@@ -5,8 +5,12 @@ info=json.loads((mod/'mod_info.json').read_text())
 assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.2.0'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==800
-assert settings['jneGenerateTestSystems'] is False
-assert info['modPlugin']=='justnickem.JneModPlugin'
+assert 'jneGenerateTestSystems' not in settings and 'modPlugin' not in info
+companion=json.loads((root/'mod/just_nick_em_test_systems/mod_info.json').read_text())
+assert companion['id']=='just_nick_em_test_systems'
+assert companion['gameVersion']==info['gameVersion'] and companion['version']==info['version']
+assert companion['dependencies']==[{'id':'just_nick_em','name':"Just Nick 'Em"}]
+assert companion['modPlugin']=='justnickem.testsystems.TestSystemsModPlugin'
 with (mod/'data/hullmods/hull_mods.csv').open() as f:
     rows=list(csv.DictReader(f))
 assert len(rows)==6 and len({r['id'] for r in rows})==6

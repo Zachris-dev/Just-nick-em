@@ -1,4 +1,4 @@
-package justnickem;
+package justnickem.testsystems;
 
 import java.util.*;
 import com.fs.starfarer.api.Global;
@@ -10,14 +10,18 @@ import com.fs.starfarer.api.impl.campaign.procgen.NebulaEditor;
 import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
-import justnickem.Policy.Payload;
 
-/** Deterministic new-game fixtures. Never invoked by the normal build. */
+/** Deterministic new-game fixtures. Compiled only into the development companion mod. */
 final class JneTestSystems {
     static final String SOURCES="JNE Recovery Range";
     static final String TARGETS="JNE Deployment Range";
     private static final String PREFIX="jne_test_";
     private JneTestSystems() {}
+    private enum Payload {
+        MIRROR, SHADE, MIXED;
+        boolean mirrors() { return this==MIRROR || this==MIXED; }
+        boolean shades() { return this==SHADE || this==MIXED; }
+    }
 
     static void generate(SectorAPI sector) {
         if(sector.getStarSystem(SOURCES)!=null || sector.getStarSystem(TARGETS)!=null) return;

@@ -2,6 +2,5 @@
   "ruleCommandPackages": [
     "justnickem"
   ],
-  "jneInfrastructureTransportCapacity": 800,
-  "jneGenerateTestSystems": false
+  "jneInfrastructureTransportCapacity": 800
 }

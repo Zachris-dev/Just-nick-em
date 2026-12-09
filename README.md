@@ -43,7 +43,7 @@ When a solar payload is carried, unsuitable planet deployment options remain vis
 
 ## Development test systems (new campaign only)
 
-Use the **TEST_SYSTEMS** ZIP in place of the ordinary ZIP (same mod ID; do not install both). Alternatively set `jneGenerateTestSystems` to true in the installed mod's data/config/settings.json before creating a new game. Existing saves are not modified; use a fresh campaign. Normal packages default to false.
+Install the ordinary Just Nick 'Em ZIP and the separate `just_nick_em_test_systems-0.2.0_for_0.98.5a-RC10.zip` into the mods directory. Enable both **Just Nick 'Em** and **Just Nick 'Em - Test Systems** in the launcher before creating a fresh campaign. The companion has its own ID (`just_nick_em_test_systems`), jar, and mod plugin, and declares a dependency on Just Nick 'Em. The normal mod contains no test-system generator or generation setting. Do not use the older alternative TEST_SYSTEMS ZIP. Existing saves are not modified by the generator. To play normally, leave the companion disabled when creating a new campaign; disabling it in an existing test campaign does not remove already generated systems.
 
 Two uninhabited systems are generated after procedural generation, in the nearest available non-overlapping positions around Corvus (fallback: sector centre). They have hyperspace entry/exit points, cleared immediate hyperspace approaches, fully surveyed planets, and no active economy markets. Find **JNE Recovery Range** and **JNE Deployment Range** on the sector map. Bring an eligible freighter for each recovery and another ship to serve as flagship. Use a pre-recovery save for repeated or alternative tests.
 
