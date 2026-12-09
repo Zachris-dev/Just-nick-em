@@ -1,7 +1,6 @@
 id,trigger,conditions,script,text,options,notes
 jne_recoverOpt,COB_AddOptions,JneCommand recoverable,,,28:jne_recover:Dismantle Domain installation for transport,
-jne_recoverNoShip,COB_DisableIndividualOptions,JneCommand noTransport,"SetEnabled jne_recover false
-SetTooltip jne_recover ""Requires an unassigned non-flagship transport with sufficient cargo capacity.""",,,
+jne_recoverNoShip,COB_DisableIndividualOptions,JneCommand noTransport,JneCommand explainRecoveryBlock,,,
 jne_recoverHostile,COB_DisableIndividualOptions,"JneCommand recoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
 jne_deployOpt,COB_AddOptions,JneCommand deployable,,,28:jne_deploy:Deploy recovered Domain-era equipment,
@@ -9,8 +8,7 @@ jne_recoverSelected,DialogOptionSelected,$option == jne_recover,JneCommand recov
 jne_deploySelected,DialogOptionSelected,$option == jne_deploy,JneCommand deploy,,,
 jne_planetRecoverOpt,PopulateOptions,JneCommand planetRecoverable,,,28:jne_recover:Dismantle orbital solar array for transport,
 jne_planetDeployOpt,PopulateOptions,JneCommand planetDeployable,,,28:jne_deploy:Deploy recovered solar array,
-jne_planetRecoverNoShip,DisableIndividualOptions,JneCommand planetNoTransport,"SetEnabled jne_recover false
-SetTooltip jne_recover ""Requires an unassigned non-flagship transport with sufficient cargo capacity.""",,,
+jne_planetRecoverNoShip,DisableIndividualOptions,JneCommand planetNoTransport,JneCommand explainRecoveryBlock,,,
 jne_planetRecoverHostile,DisableIndividualOptions,"JneCommand planetRecoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
 jne_planetDeployBlocked,DisableIndividualOptions,JneCommand planetDeployBlocked,JneCommand explainSolarBlock,,,

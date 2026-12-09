@@ -54,6 +54,14 @@ public final class JneCommand extends BaseCommandPlugin {
     private boolean officer(FleetMemberAPI ship) {
         return ship.getCaptain()!=null && !ship.getCaptain().isDefault();
     }
+    private int requiredCapacity(Payload p) {
+        return Policy.requiredCapacity(p,Global.getSettings().getInt("jneInfrastructureTransportCapacity"),
+            Global.getSettings().getInt("jneSolarTransportCapacity"));
+    }
+    private String recoveryExplanation(SectorEntityToken target) {
+        return "Requires a non-flagship, unassigned transport with at least "+requiredCapacity(recoveryPayload(target))+
+            " effective cargo capacity and no existing payload.";
+    }
     private List<FleetMemberAPI> pool(SectorEntityToken target, boolean recover) {
         List<FleetMemberAPI> result=new ArrayList<FleetMemberAPI>();
         if(!live(target)) return result;
@@ -61,7 +69,7 @@ public final class JneCommand extends BaseCommandPlugin {
         Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(recover && !recoverable(target)) return result;
         if(!recover && planet==null && (wanted==null || protectedTarget(target))) return result;
-        int required=Global.getSettings().getInt("jneInfrastructureTransportCapacity");
+        int required=requiredCapacity(wanted);
         for(FleetMemberAPI ship:fleet().getMembersListCopy()) {
             if(recover) {
                 if(Policy.eligible(ship.getCargoCapacity(),required,ship.isFlagship(),officer(ship),
@@ -107,6 +115,12 @@ public final class JneCommand extends BaseCommandPlugin {
             return true;
         }
         if("planetNoTransport".equals(action)) return target instanceof PlanetAPI && recoverable(target) && pool(target,true).isEmpty();
+        if("explainRecoveryBlock".equals(action)) {
+            if(!recoverable(target) || !pool(target,true).isEmpty()) return false;
+            dialog.getOptionPanel().setEnabled("jne_recover",false);
+            dialog.getOptionPanel().setTooltip("jne_recover",recoveryExplanation(target));
+            return true;
+        }
         if("noTransport".equals(action)) return !(target instanceof PlanetAPI) && recoverable(target) && pool(target,true).isEmpty();
         if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
@@ -115,7 +129,7 @@ public final class JneCommand extends BaseCommandPlugin {
         if(choices.isEmpty()) {
             PlanetAPI p=JneSolar.planet(target);
             dialog.getTextPanel().addPara(!recover && p!=null?solarDeploymentExplanation(p):
-                "No eligible transport. Unassign its officer and check cargo capacity.");
+                recover?recoveryExplanation(target):"No eligible transport. Unassign its officer and check cargo capacity.");
             return false;
         }
         final PlanetAPI planet=JneSolar.planet(target);
