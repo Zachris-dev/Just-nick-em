@@ -9,6 +9,8 @@ final class JneSettings {
         LOSS="jneDisabledPayloadLossProbability", SCOPE="jneDeploymentScope";
     private static boolean warned;
     private JneSettings() {}
+    // Keep all direct LunaLib references in the guarded adapter, not in this class.
+    // Read on demand so UI changes apply without campaign listeners or cached settings.
     private static Object luna(String key,boolean string) {
         SettingsAPI settings=Global.getSettings();
         if(settings==null || settings.getModManager()==null || !settings.getModManager().isModEnabled("lunalib")) return null;

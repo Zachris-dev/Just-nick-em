@@ -28,6 +28,8 @@ final class JneSolar {
         return !p.isStar() && p.getMarket()!=null && p.getContainingLocation() instanceof StarSystemAPI &&
             p.getContainingLocation().getEntityById(p.getId())==p ? p:null;
     }
+    // Physical components belong to their actual orbital parent, not every planet in the
+    // system. Both the condition and pieces must agree for recovery or completion.
     static List<SectorEntityToken> components(PlanetAPI p) {
         List<SectorEntityToken> result=new ArrayList<SectorEntityToken>();
         if(p!=null) for(SectorEntityToken e:p.getContainingLocation().getAllEntities())

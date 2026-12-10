@@ -7,7 +7,9 @@ import com.fs.starfarer.api.campaign.CampaignUIAPI.CoreUITradeMode;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
-/** Native removable D-mod; only the casualty listener assigns it. */
+/** Native restorable D-mod; only the casualty listener assigns it. The CSV intentionally
+ * uses dmod but not damage or destroyedDamageAlways, so ordinary random D-mod generation
+ * should not produce it. It blocks reloading until native restoration removes it. */
 public final class JneDestroyedPayloadHullmod extends BaseHullMod {
     @Override public void applyEffectsBeforeShipCreation(ShipAPI.HullSize size,MutableShipStatsAPI stats,String id) {
         stats.getCargoMod().modifyMult(id,0.9f);

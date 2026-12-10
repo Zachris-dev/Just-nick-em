@@ -156,6 +156,8 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
         GL11.glVertex2f(x,y); GL11.glVertex2f(x+w,y); GL11.glVertex2f(x+w,y+h); GL11.glVertex2f(x,y+h);
         GL11.glEnd();
     }
+    // Reconcile native checked state even when a nested UI control does not forward
+    // buttonPressed. Selection is temporary and never grants deployment eligibility.
     static FleetMemberAPI resolveSelection(Map<FleetMemberAPI,ButtonAPI> buttons,FleetMemberAPI current) {
         for(Map.Entry<FleetMemberAPI,ButtonAPI> e:buttons.entrySet())
             if(e.getKey()!=current && e.getValue().isChecked()) return e.getKey();

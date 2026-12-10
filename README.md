@@ -7,6 +7,13 @@ Private experimental development for Starsector 0.98.5a-RC10. Relocate existing 
 ## Gameplay
 Recover installations from systems without active markets. Story-critical and mission-marked entities are excluded; remove your comm sniffer before relocating a relay. Select a non-flagship ship with no assigned officer and at least 780 effective cargo capacity for comm relays, sensor arrays and nav buoys, or 2,000 for any solar array. Both thresholds are independently configurable. Its permanent payload hullmod removes cargo capacity. The original installation becomes a Stable Location. Take the loaded ship to a matching makeshift installation allowed by the deployment scope. Confirm sacrifice using the icon-only transport picker; the new Domain installation retains the destination faction and orbit. Fitted weapons and non-built-in wings are returned. The permanent payload hullmod is authoritative; normal sale, scuttling and combat losses are not intercepted. Check remaining cargo, fuel and personnel capacity before committing. No additional resource charges in this initial balancing build.
 
+## Developer documentation
+
+- [Architecture and design invariants](docs/ARCHITECTURE.md)
+- [Automated testing and pre-commit setup](docs/TESTING.md)
+- [Contribution and rollback rules](CONTRIBUTING.md)
+- [Coding agent instructions](AGENTS.md)
+
 ## Build and tests
 Run `bash tools/test.sh` (Java 17+ and Python 3). The standalone tests exercise production policy and compensating transactions. The RC10 build also runs a stateful API-double lifecycle test calling the real solar relocation/condition code and native raid class; the live game engine is still not exercised. Build with `python tools/build.py --game-core /path/to/starsector-core --lunalib-jar /path/to/LunaLib.jar` using the RC10 installation (pass `--market-conditions /path/to/data/campaign/market_conditions.csv` if needed). The build copies the vanilla solar_array condition registration and replaces only its script class. The proprietary API jars are not included. The install archive will contain a top-level just_nick_em directory, with mod_info.json and compiled jar. Extract into mods and enable. The Odyssey test start is deliberately separate.
 
