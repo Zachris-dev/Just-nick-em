@@ -60,17 +60,17 @@ jobs:
         run: python3 tools/build.py --game-core "$RUNNER_TEMP/game-core"
       - uses: actions/upload-artifact@v7
         with:
-          name: just_nick_em-0.3.3_for_0.98.5a-RC10
+          name: just_nick_em-0.3.4_for_0.98.5a-RC10
           path: |
-            dist/just_nick_em-0.3.3_for_0.98.5a-RC10.zip
-            dist/just_nick_em_test_systems-0.3.3_for_0.98.5a-RC10.zip
+            dist/just_nick_em-0.3.4_for_0.98.5a-RC10.zip
+            dist/just_nick_em_test_systems-0.3.4_for_0.98.5a-RC10.zip
           if-no-files-found: error
       - name: Create private development prerelease
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.3.3-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
+          tag=v0.3.4-starsector-0.98.5a-RC10-${GITHUB_SHA:0:7}
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" dist/just_nick_em-0.3.3_for_0.98.5a-RC10.zip dist/just_nick_em_test_systems-0.3.3_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.3.3 — Starsector 0.98.5a-RC10 (${GITHUB_SHA:0:7})" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Adds disabled recovery option for destroyed solar arrays on planets and orbital components; gameplay unchanged. Install both for a fresh test campaign."
+            gh release create "$tag" dist/just_nick_em-0.3.4_for_0.98.5a-RC10.zip dist/just_nick_em_test_systems-0.3.4_for_0.98.5a-RC10.zip --target "$GITHUB_SHA" --prerelease --title "Just Nick 'Em 0.3.4 — Starsector 0.98.5a-RC10 (${GITHUB_SHA:0:7})" --notes "Private experimental build. Compiled against RC10 and automated checks passed. In-game testing required. Adds configurable deployment scope, default player-owned installations and colonies only. Install both for a fresh test campaign."
           fi

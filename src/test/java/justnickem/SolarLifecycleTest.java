@@ -65,6 +65,11 @@ public final class SolarLifecycleTest {
         final PlanetAPI star,planet;
         final MarketAPI market;
         int nextId;
+        boolean inEconomy,playerOwned;
+        String factionId="neutral";
+        FactionAPI faction() {
+            return proxy(FactionAPI.class,(p,m,a)->m.getName().equals("getId")?factionId:zero(m.getReturnType()));
+        }
         Fixture(String... base) {
             system=proxy(StarSystemAPI.class,(p,m,a)->{
                 switch(m.getName()) {
@@ -85,6 +90,9 @@ public final class SolarLifecycleTest {
             market=proxy(MarketAPI.class,(p,m,a)->{
                 switch(m.getName()) {
                     case "getPrimaryEntity": return planet;
+                    case "isInEconomy": return inEconomy;
+                    case "isPlayerOwned": return playerOwned;
+                    case "getFaction": return faction();
                     case "getName": return "Test Planet";
                     case "getConditions": return new ArrayList<>(conditions.values());
                     case "getCondition": return conditions.get(a[0]);
@@ -379,6 +387,26 @@ public final class SolarLifecycleTest {
             } finally { Global.CODEX_TOOLTIP_MODE=old; }
         }
     }
+    static void deploymentScopeChecks() {
+        Fixture f=new Fixture(Conditions.HOT);
+        for(String scope:new String[]{"all","neutral_or_player","player_only"}) {
+            f.inEconomy=false; f.playerOwned=false; f.factionId="neutral";
+            check(JneCommand.deploymentAllowed(f.planet,scope)!=scope.equals("player_only"),"uncolonized planet "+scope);
+            f.inEconomy=true; f.factionId="hegemony";
+            check(JneCommand.deploymentAllowed(f.planet,scope)==scope.equals("all"),"NPC colony "+scope);
+            f.playerOwned=true; f.factionId="player";
+            check(JneCommand.deploymentAllowed(f.planet,scope),"player colony "+scope);
+            for(String id:new String[]{"neutral","player","hegemony"}) {
+                FactionAPI faction=proxy(FactionAPI.class,(p,m,a)->m.getName().equals("getId")?id:zero(m.getReturnType()));
+                SectorEntityToken installation=proxy(CustomCampaignEntityAPI.class,(p,m,a)->{
+                    if(m.getName().equals("getCustomEntityType")) return "comm_relay_makeshift";
+                    if(m.getName().equals("getFaction")) return faction;
+                    return zero(m.getReturnType());
+                });
+                check(JneCommand.deploymentAllowed(installation,scope)==(scope.equals("all")||id.equals("player")||scope.equals("neutral_or_player")&&id.equals("neutral")),"makeshift faction "+id+" scope "+scope);
+            }
+        }
+    }
     static void pickerSelectionChecks() {
         FleetMemberAPI first=casualtyShip("picker_first",null), second=casualtyShip("picker_second",null);
         Map<FleetMemberAPI,com.fs.starfarer.api.ui.ButtonAPI> buttons=new LinkedHashMap<>();
@@ -459,6 +487,7 @@ public final class SolarLifecycleTest {
         transportChecks(command);
         casualtyChecks(command);
         pickerSelectionChecks();
+        deploymentScopeChecks();
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
         for(float cargo:new float[]{779f,780f,781f,799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{

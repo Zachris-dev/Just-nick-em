@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 — deployment scope
+- Configurable player-only (default), neutral-or-player, or all-target deployment and upgrade scope.
+- Hide out-of-scope options and explanatory text; revalidate before confirming sacrifice. Recovery unaffected.
+
 ## 0.3.3 — destroyed solar array feedback
 - Show disabled "Destroyed array won't be loaded" option when interacting with a planet or orbital component of a destroyed array.
 - Explain that only functioning arrays can be recovered. Keep deployment eligibility unchanged; do not mislabel suppressed arrays or empty orbits.

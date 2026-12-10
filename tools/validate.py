@@ -2,12 +2,13 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.3'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.4'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000
 assert 'jneGenerateTestSystems' not in settings and info['modPlugin']=='justnickem.JneModPlugin'
 assert settings['jneDisabledPayloadLossProbability']==0.65
+assert settings['jneDeploymentScope']=='player_only'
 companion=json.loads((root/'mod/just_nick_em_test_systems/mod_info.json').read_text())
 assert companion['id']=='just_nick_em_test_systems'
 assert companion['gameVersion']==info['gameVersion'] and companion['version']==info['version']
