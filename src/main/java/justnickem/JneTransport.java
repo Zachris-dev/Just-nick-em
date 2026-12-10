@@ -10,14 +10,22 @@ import justnickem.Policy.Payload;
 final class JneTransport {
     private JneTransport() {}
     static boolean hasMarker(ShipVariantAPI variant,Payload p) {
+        return hasMarker(variant,p.marker);
+    }
+    private static boolean hasMarker(ShipVariantAPI variant,String id) {
         Set<String> permanent=variant.getPermaMods();
-        return variant.hasHullMod(p.marker) || permanent!=null && permanent.contains(p.marker);
+        return variant.hasHullMod(id) || permanent!=null && permanent.contains(id);
+    }
+    static boolean hasDestroyedMarker(ShipVariantAPI variant) {
+        return hasMarker(variant,Policy.DESTROYED_INFRA)||hasMarker(variant,Policy.DESTROYED_SOLAR);
     }
     static boolean hasAnyMarker(ShipVariantAPI variant) {
+        if(hasDestroyedMarker(variant)) return true;
         for(Payload p:Payload.values()) if(hasMarker(variant,p)) return true;
         return false;
     }
     static Payload carried(ShipVariantAPI variant) {
+        if(hasDestroyedMarker(variant)) return null;
         Payload found=null;
         for(Payload p:Payload.values()) if(hasMarker(variant,p)) {
             if(found!=null) return null;
@@ -47,6 +55,37 @@ final class JneTransport {
             refresh.run();
             verifyLoaded(ship,payload);
         },()->{ship.setVariant(previous,false,true);refresh.run();});
+    }
+    /** Replace the payload on a cloned variant. Never mutate the old variant or sync fleet lists mid-engagement. */
+    static boolean destroyPayload(FleetMemberAPI ship,java.util.function.Consumer<ShipVariantAPI> markDamagedHull) {
+        ShipVariantAPI previous=ship.getVariant();
+        Payload payload=carried(previous);
+        if(payload==null) return false;
+        String damage=Policy.destroyedMarker(payload);
+        ShipVariantAPI next=previous.clone();
+        next.setSource(VariantSource.REFIT);
+        next.removePermaMod(payload.marker);
+        next.removeMod(payload.marker);
+        next.addPermaMod(damage,false);
+        markDamagedHull.accept(next);
+        Policy.Transaction tx=new Policy.Transaction();
+        try {
+            tx.step(()->{
+                ship.setVariant(next,false,true);
+                ship.updateStats();
+                ShipVariantAPI actual=ship.getVariant();
+                if(hasMarker(actual,payload) || !actual.hasHullMod(damage) ||
+                   actual.getPermaMods()==null || !actual.getPermaMods().contains(damage) ||
+                   actual.getSuppressedMods()!=null && actual.getSuppressedMods().contains(damage) ||
+                   actual.getSource()!=VariantSource.REFIT)
+                    throw new IllegalStateException("Destroyed payload failed verification: "+describe(ship));
+            },()->{ship.setVariant(previous,false,true);ship.updateStats();});
+            tx.commit();
+            return true;
+        } catch(RuntimeException failure) {
+            try { tx.rollback(); } catch(RuntimeException rollback) { failure.addSuppressed(rollback); }
+            throw failure;
+        }
     }
     static String describe(FleetMemberAPI ship) {
         ShipVariantAPI v=ship.getVariant();

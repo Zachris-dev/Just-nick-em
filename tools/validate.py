@@ -2,11 +2,12 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.2.6'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.0'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000
-assert 'jneGenerateTestSystems' not in settings and 'modPlugin' not in info
+assert 'jneGenerateTestSystems' not in settings and info['modPlugin']=='justnickem.JneModPlugin'
+assert settings['jneDisabledPayloadLossProbability']==0.65
 companion=json.loads((root/'mod/just_nick_em_test_systems/mod_info.json').read_text())
 assert companion['id']=='just_nick_em_test_systems'
 assert companion['gameVersion']==info['gameVersion'] and companion['version']==info['version']
@@ -14,7 +15,11 @@ assert companion['dependencies']==[{'id':'just_nick_em','name':"Just Nick 'Em"}]
 assert companion['modPlugin']=='justnickem.testsystems.TestSystemsModPlugin'
 with (mod/'data/hullmods/hull_mods.csv').open() as f:
     rows=list(csv.DictReader(f))
-assert len(rows)==6 and len({r['id'] for r in rows})==6
+assert len(rows)==8 and len({r['id'] for r in rows})==8
+intact=[r for r in rows if r['id'].startswith('jne_payload_')]
+damaged=[r for r in rows if r['id'].startswith('jne_destroyed_')]
+assert len(intact)==6 and len(damaged)==2
+assert all('dmod' in r['tags'].replace(' ','').split(',') and 'damage' not in r['tags'].replace(' ','').split(',') and 'destroyedDamageAlways' not in r['tags'] for r in damaged)
 assert all(None not in r and r['hidden']=='TRUE' and r['hiddenEverywhere']=='FALSE' for r in rows)
 with (mod/'data/campaign/rules.csv').open() as f:
     rules=list(csv.DictReader(f))
@@ -22,7 +27,7 @@ assert len(rules)==14 and all(None not in r for r in rules)
 assert len({r['id'] for r in rules})==len(rules)
 assert {r['trigger'] for r in rules if 'componentRecoveryOption' in r['script']}=={'StellarMirrorOptions','StellarShadeOptions'}
 assert all('%' not in r['short'] and r['desc']=='%s' for r in rows)
-assert len({r['sprite'] for r in rows})==6 and all(r['sprite'].startswith('graphics/icons/') for r in rows)
+assert len({r['sprite'] for r in intact})==6 and all(r['sprite'].startswith('graphics/icons/') for r in rows)
 for r in rules:
     if r['options']:
         assert len(r['options'].split(':')[-1].split())>2

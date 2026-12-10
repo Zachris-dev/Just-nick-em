@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — combat loss of carried infrastructure
+- Transient engagement listener replaces lost payload before recovery: destroyed always, disabled 65 percent, survivors never.
+- Two genuine, non-random D-mods: 10 percent cargo penalty and existing 20/50 percent hull penalty, removed by restoration.
+- Reject destroyed-payload transports until restoration. Separate Codex and refit prose. Live recovery verification required.
+
 ## 0.2.6 — cargo threshold, Codex and artwork
 - Lower comm relay, nav buoy and sensor array cargo requirement to 780; solar remains 2,000.
 - Preserve refit narrative; add separate Codex descriptions.

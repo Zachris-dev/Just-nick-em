@@ -39,6 +39,15 @@ public class PolicyTest {
         }
         for(Payload p:Payload.values()) check(Policy.payloadHullMultiplier(p.marker)==(p.solar()?0.5f:0.8f),"payload hull multiplier");
         check(Policy.payloadHullMultiplier("unknown")==1f,"unknown marker no hull penalty");
+        for(Payload p:Payload.values()) {
+            check(Policy.destroyedMarker(p).equals(p.solar()?Policy.DESTROYED_SOLAR:Policy.DESTROYED_INFRA),"destroyed subtype");
+            check(Policy.payloadHullMultiplier(Policy.destroyedMarker(p))==Policy.payloadHullMultiplier(p.marker),"same structural penalty");
+        }
+        check(Policy.losesPayload(true,0.99f,0f),"destroyed always loses cargo");
+        check(Policy.losesPayload(false,0.649f,0.65f),"disabled below boundary");
+        check(!Policy.losesPayload(false,0.65f,0.65f),"disabled at boundary");
+        check(!Policy.losesPayload(false,0f,0f),"disabled zero chance");
+        check(Policy.losesPayload(false,0.999f,1f),"disabled certain");
         for(Payload first:new Payload[]{Payload.MIRROR,Payload.SHADE,Payload.MIXED}) {
             check(Policy.foodBonus(first)==(first==Payload.MIXED?2:1),"food subtype");
             for(Payload carried:Payload.values()) {

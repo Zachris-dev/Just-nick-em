@@ -3,5 +3,6 @@
     "justnickem"
   ],
   "jneInfrastructureTransportCapacity": 780,
-  "jneSolarTransportCapacity": 2000
+  "jneSolarTransportCapacity": 2000,
+  "jneDisabledPayloadLossProbability": 0.65
 }

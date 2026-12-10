@@ -61,6 +61,8 @@ icon_by_marker={
 solar_icons=[v for k,v in solar.items() if isinstance(v,str) and v.startswith('graphics/') and v.lower().endswith(('.png','.jpg','.jpeg'))]
 if not solar_icons: raise SystemExit('No vanilla solar condition icon')
 icon_by_marker['jne_payload_mixed_array']=solar.get('icon') or solar_icons[0]
+icon_by_marker['jne_destroyed_infrastructure']=icon_by_marker['jne_payload_comm_relay']
+icon_by_marker['jne_destroyed_solar']=icon_by_marker['jne_payload_mixed_array']
 manifest=a.game_core/'jne-vanilla-assets.txt'
 available=set(manifest.read_text().splitlines()) if manifest.is_file() else set()
 for marker,icon in icon_by_marker.items():
@@ -77,7 +79,7 @@ with hullmods.open('w',newline='',encoding='utf-8') as f:
 subprocess.run(['jar','cf',str(stage/'jars/just_nick_em.jar'),'-C',str(classes),'.'],check=True)
 shutil.copy2(root/'README.md',stage/'README.md')
 shutil.copy2(root/'LICENSE',stage/'LICENSE')
-out=root/'dist/just_nick_em-0.2.6_for_0.98.5a-RC10.zip'
+out=root/'dist/just_nick_em-0.3.0_for_0.98.5a-RC10.zip'
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(stage.rglob('*')):
@@ -101,7 +103,7 @@ shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
 subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
 shutil.copy2(root/'README.md',companion/'README.md')
 shutil.copy2(root/'LICENSE',companion/'LICENSE')
-test_out=out.with_name('just_nick_em_test_systems-0.2.6_for_0.98.5a-RC10.zip')
+test_out=out.with_name('just_nick_em_test_systems-0.3.0_for_0.98.5a-RC10.zip')
 with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(companion.rglob('*')):
         if f.is_file(): z.write(f,f.relative_to(companion.parent))
@@ -113,5 +115,5 @@ with zipfile.ZipFile(test_out) as test:
     assert meta['dependencies'][0]['id']=='just_nick_em'
     assert 'just_nick_em_test_systems/jars/just_nick_em_test_systems.jar' in test.namelist()
 with zipfile.ZipFile(stage/'jars/just_nick_em.jar') as jar:
-    assert not any('TestSystems' in n or 'JneModPlugin' in n for n in jar.namelist())
+    assert not any('TestSystems' in n for n in jar.namelist())
 print(test_out)
