@@ -8,7 +8,10 @@ import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.combat.EngagementResultAPI;
 import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
@@ -235,6 +238,12 @@ public final class SolarLifecycleTest {
                 case "setSource": source[0]=(VariantSource)a[0]; return null;
                 case "getSource": return source[0];
                 case "addPermaMod": active.add((String)a[0]); perma.add((String)a[0]); return null;
+                case "removePermaMod": perma.remove(a[0]); return null;
+                case "removeMod": active.remove(a[0]); return null;
+                case "getHullSpec": return proxy(ShipHullSpecAPI.class,(hp,hm,ha)->{
+                    if(hm.getName().equals("getBuiltInMods")) return Collections.emptyList();
+                    return zero(hm.getReturnType());
+                });
                 case "hasHullMod": return active.contains(a[0]);
                 case "getHullMods": return active;
                 case "getPermaMods": return perma;
@@ -300,6 +309,76 @@ public final class SolarLifecycleTest {
         }
         check(new JnePayloadHullmod().isApplicableToShip(null),"payload compatible");
     }
+    static FleetMemberAPI casualtyShip(String id,Payload p) {
+        Set<String> mods=new HashSet<>(Arrays.asList("ordinary_dmod","ordinary_smod"));
+        if(p!=null) mods.add(p.marker);
+        ShipVariantAPI[] actual={transportVariant(VariantSource.REFIT,mods,mods)};
+        return proxy(FleetMemberAPI.class,(proxy,method,args)->{
+            switch(method.getName()) {
+                case "getVariant": return actual[0];
+                case "setVariant": actual[0]=(ShipVariantAPI)args[0]; return null;
+                case "getId": case "getShipName": return id;
+                case "getCargoCapacity":
+                    float capacity=JneTransport.hasDestroyedMarker(actual[0])?2250f:JneTransport.carried(actual[0])!=null?0f:2500f;
+                    if(method.getReturnType()==int.class) return Integer.valueOf((int)capacity);
+                    return Float.valueOf(capacity);
+                default: return zero(method.getReturnType());
+            }
+        });
+    }
+    static void casualtyChecks(JneCommand command) {
+        for(Payload p:Payload.values()) {
+            FleetMemberAPI destroyed=casualtyShip("destroyed",p), disabledLost=casualtyShip("disabledLost",p),
+                disabledSaved=casualtyShip("disabledSaved",p), survived=casualtyShip("survived",p), ordinary=casualtyShip("ordinary",null);
+            ShipVariantAPI old=destroyed.getVariant();
+            EngagementResultForFleetAPI side=proxy(EngagementResultForFleetAPI.class,(x,m,a)->{
+                if(m.getName().equals("getDestroyed")) return Arrays.asList(destroyed,ordinary);
+                if(m.getName().equals("getDisabled")) return Arrays.asList(destroyed,disabledLost,disabledSaved,disabledLost);
+                if(m.getName().equals("getDeployed")) return Arrays.asList(survived);
+                return zero(m.getReturnType());
+            });
+            EngagementResultAPI result=proxy(EngagementResultAPI.class,(x,m,a)->m.getName().equals("getWinnerResult")?side:zero(m.getReturnType()));
+            int[] rolls={0}, reports={0};
+            JneEngagementListener.process(result,0.65f,()->rolls[0]++==0?0.649:0.65,v->{},(s,d,l)->reports[0]++);
+            check(rolls[0]==2&&reports[0]==3,"one roll per disabled loaded casualty; destroyed takes precedence");
+            for(FleetMemberAPI ship:Arrays.asList(destroyed,disabledLost)) {
+                ShipVariantAPI v=ship.getVariant();
+                String marker=Policy.destroyedMarker(p);
+                check(JneTransport.carried(v)==null && JneTransport.hasDestroyedMarker(v),"ruined not deployable");
+                check(v.getPermaMods().contains(marker)&&v.hasHullMod(marker)&&!v.hasHullMod(p.marker)&&!v.getPermaMods().contains(p.marker),"atomic replacement");
+                check(v.getPermaMods().contains("ordinary_smod")&&v.getPermaMods().contains("ordinary_dmod"),"unrelated permanent mods preserved");
+                for(Payload q:Payload.values()) check(!command.eligibleRecovery(ship,q),"ruined transport not eligible despite cargo");
+                check(!JneTransport.destroyPayload(ship,v2->{}),"repeat destruction no-op");
+                // Exercise vanilla removal method for a non-built-in damage mod.
+                DModManager.removeDMod(v,marker);
+                check(!JneTransport.hasAnyMarker(v)&&command.eligibleRecovery(ship,p),"restoration clears transport restriction");
+            }
+            check(old.hasHullMod(p.marker)&&old.getPermaMods().contains(p.marker),"original variant untouched");
+            check(JneTransport.carried(disabledSaved.getVariant())==p&&JneTransport.carried(survived.getVariant())==p,"intact payload preserved");
+            check(!JneTransport.hasAnyMarker(ordinary.getVariant()),"unloaded ship unchanged");
+        }
+        for(String marker:Arrays.asList(Policy.DESTROYED_INFRA,Policy.DESTROYED_SOLAR)) {
+            StatBonus cargo=new StatBonus(), hull=new StatBonus();
+            MutableShipStatsAPI stats=proxy(MutableShipStatsAPI.class,(p,m,a)->m.getName().equals("getCargoMod")?cargo:m.getName().equals("getHullBonus")?hull:zero(m.getReturnType()));
+            JneDestroyedPayloadHullmod mod=new JneDestroyedPayloadHullmod();
+            mod.init(proxy(HullModSpecAPI.class,(p,m,a)->m.getName().equals("getId")?marker:zero(m.getReturnType())));
+            mod.applyEffectsBeforeShipCreation(ShipAPI.HullSize.CAPITAL_SHIP,stats,marker);
+            check(Math.abs(cargo.computeEffective(2000f)-1800f)<0.01f,"ruined cargo penalty");
+            check(Math.abs(hull.computeEffective(10000f)-(marker.equals(Policy.DESTROYED_SOLAR)?5000f:8000f))<0.01f,"ruined hull penalty");
+            boolean old=Global.CODEX_TOOLTIP_MODE;
+            try {
+                Global.CODEX_TOOLTIP_MODE=false;
+                check(mod.getDescriptionParam(0,ShipAPI.HullSize.CAPITAL_SHIP).contains("You could weep."),"ruined narrative");
+                Global.CODEX_TOOLTIP_MODE=true;
+                check(mod.getDescriptionParam(0,ShipAPI.HullSize.CAPITAL_SHIP).contains("hull restoration"),"ruined Codex");
+                List<String> rendered=new ArrayList<>();
+                TooltipMakerAPI tip=proxy(TooltipMakerAPI.class,(p,m,a)->{if(m.getName().equals("addPara"))rendered.add(String.valueOf(a[0]));return zero(m.getReturnType());});
+                mod.addPostDescriptionSection(tip,ShipAPI.HullSize.CAPITAL_SHIP,null,400f,true);
+                for(String paragraph:rendered) String.format(Locale.ROOT,paragraph);
+                check(String.join(" ",rendered).contains("10 percent"),"ruined tooltip");
+            } finally { Global.CODEX_TOOLTIP_MODE=old; }
+        }
+    }
     static void hullPenaltyChecks() {
         for(Payload type:Payload.values()) {
             StatBonus cargo=new StatBonus(), hull=new StatBonus();
@@ -356,6 +435,7 @@ public final class SolarLifecycleTest {
         // Exercise the real campaign command's capacity filter with the same API the ship picker uses.
         JneCommand command=new JneCommand();
         transportChecks(command);
+        casualtyChecks(command);
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
         for(float cargo:new float[]{779f,780f,781f,799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{

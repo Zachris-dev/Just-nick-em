@@ -29,7 +29,16 @@ public final class Policy {
     public static boolean canDeploySolar(Payload p, boolean existing, boolean hot, boolean poorLight, boolean agriculture) {
         return p!=null && p.solar() && !existing && (agriculture || p.shades() && hot || p.mirrors() && poorLight);
     }
+    public static final String DESTROYED_INFRA="jne_destroyed_infrastructure";
+    public static final String DESTROYED_SOLAR="jne_destroyed_solar";
+    public static boolean destroyedMarker(String id) { return DESTROYED_INFRA.equals(id)||DESTROYED_SOLAR.equals(id); }
+    public static String destroyedMarker(Payload p) { return p.solar()?DESTROYED_SOLAR:DESTROYED_INFRA; }
+    public static boolean losesPayload(boolean destroyed,float roll,float disabledProbability) {
+        return destroyed || roll<Math.max(0f,Math.min(1f,disabledProbability));
+    }
     public static float payloadHullMultiplier(String marker) {
+        if(DESTROYED_INFRA.equals(marker)) return 0.8f;
+        if(DESTROYED_SOLAR.equals(marker)) return 0.5f;
         for(Payload p:Payload.values()) if(p.marker.equals(marker)) return p.solar()?0.5f:0.8f;
         return 1f;
     }

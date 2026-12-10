@@ -2,9 +2,10 @@
   "id": "just_nick_em",
   "name": "Just Nick 'Em",
   "author": "Zachris-dev",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "description": "Relocate abandoned Domain-era comm relays, sensor arrays, nav buoys and orbital solar arrays.",
   "gameVersion": "0.98.5a-RC10",
+  "modPlugin": "justnickem.JneModPlugin",
   "jars": [
     "jars/just_nick_em.jar"
   ]
