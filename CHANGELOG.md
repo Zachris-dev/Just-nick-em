@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — icon-only transport picker
+- Replace the icon plus text rows with a compact grid of native selectable ship-sized buttons.
+- Draw ship artwork with green S-mod and orange D-mod bars; move name, cargo, payload and counts into hover tooltips.
+- No custom click interception or secondary text selector. Fall back to the vanilla icon picker if artwork is unavailable. Live UI verification required.
+
 ## 0.3.0 — combat loss of carried infrastructure
 - Transient engagement listener replaces lost payload before recovery: destroyed always, disabled 65 percent, survivors never.
 - Two genuine, non-random D-mods: 10 percent cargo penalty and existing 20/50 percent hull penalty, removed by restoration.

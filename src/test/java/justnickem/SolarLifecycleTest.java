@@ -379,6 +379,28 @@ public final class SolarLifecycleTest {
             } finally { Global.CODEX_TOOLTIP_MODE=old; }
         }
     }
+    static void pickerSelectionChecks() {
+        FleetMemberAPI first=casualtyShip("picker_first",null), second=casualtyShip("picker_second",null);
+        Map<FleetMemberAPI,com.fs.starfarer.api.ui.ButtonAPI> buttons=new LinkedHashMap<>();
+        for(FleetMemberAPI ship:Arrays.asList(first,second)) {
+            boolean[] checked={false};
+            buttons.put(ship,proxy(com.fs.starfarer.api.ui.ButtonAPI.class,(p,m,a)->{
+                if(m.getName().equals("isChecked")) return checked[0];
+                if(m.getName().equals("setChecked")) { checked[0]=(Boolean)a[0]; return null; }
+                return zero(m.getReturnType());
+            }));
+        }
+        check(JneShipPicker.resolveSelection(buttons,null)==null,"no default ship selection");
+        buttons.get(first).setChecked(true);
+        check(JneShipPicker.resolveSelection(buttons,null)==first,"icon native checkbox selects first");
+        JneShipPicker.applySelection(buttons,first);
+        buttons.get(second).setChecked(true);
+        check(JneShipPicker.resolveSelection(buttons,first)==second,"new icon selection replaces old");
+        JneShipPicker.applySelection(buttons,second);
+        check(!buttons.get(first).isChecked()&&buttons.get(second).isChecked(),"exclusive selection");
+        buttons.get(second).setChecked(false);
+        check(JneShipPicker.resolveSelection(buttons,second)==null,"deselection clears selection");
+    }
     static void hullPenaltyChecks() {
         for(Payload type:Payload.values()) {
             StatBonus cargo=new StatBonus(), hull=new StatBonus();
@@ -436,6 +458,7 @@ public final class SolarLifecycleTest {
         JneCommand command=new JneCommand();
         transportChecks(command);
         casualtyChecks(command);
+        pickerSelectionChecks();
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
         for(float cargo:new float[]{779f,780f,781f,799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{
