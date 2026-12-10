@@ -1,0 +1,13 @@
+{
+  "masterVersionFile": "https://raw.githubusercontent.com/Zachris-dev/Just-nick-em/main/mod/just_nick_em/JustNickEm.version",
+  "modName": "Just Nick 'Em",
+  "modVersion": {
+    "major": 0,
+    "minor": 3,
+    "patch": 7
+  },
+  "githubOwner": "Zachris-dev",
+  "githubRepo": "Just-nick-em",
+  "automaticGithubVersioning": false,
+  "automaticGithubChangelog": false
+}

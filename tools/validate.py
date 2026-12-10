@@ -2,7 +2,16 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.6'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.7'
+version_info=json.loads((mod/'JustNickEm.version').read_text())
+v=version_info['modVersion']
+assert f"{v['major']}.{v['minor']}.{v['patch']}"==info['version']
+assert version_info['modName']==info['name']
+assert version_info['githubOwner']=='Zachris-dev' and version_info['githubRepo']=='Just-nick-em'
+assert version_info['masterVersionFile']=='https://raw.githubusercontent.com/Zachris-dev/Just-nick-em/main/mod/just_nick_em/JustNickEm.version'
+assert not version_info['automaticGithubVersioning']
+with (mod/'data/config/version/version_files.csv').open() as f:
+    assert list(csv.DictReader(f))==[{'version file':'JustNickEm.version'}]
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000

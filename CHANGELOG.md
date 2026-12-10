@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7 — version metadata and installation packaging
+- Register main mod version metadata for compatible version checkers; link to repository. Remote checks require public access.
+- Validate actual ZIP filenames and extraction to exactly one unversioned mod folder per archive before publishing. Regression tests reject malformed archive layouts.
+
 ## 0.3.6 — slider-free cargo settings
 - Use plain text fields for both cargo thresholds because LunaLib numeric controls always include a slider.
 - Validate positive whole numbers and preserve legacy numeric settings; invalid entries fall back to settings.json. Keep the payload loss probability slider.
