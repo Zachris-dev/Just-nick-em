@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 — slider-free cargo settings
+- Use plain text fields for both cargo thresholds because LunaLib numeric controls always include a slider.
+- Validate positive whole numbers and preserve legacy numeric settings; invalid entries fall back to settings.json. Keep the payload loss probability slider.
+
 ## 0.3.5 — optional LunaLib integration
 - Expose deployment scope, cargo thresholds and disabled payload loss percentage in Mod Settings.
 - Read Luna values only when enabled; otherwise use standalone settings.json. Invalid or absent values fall back per field. No runtime dependency or bundled library.

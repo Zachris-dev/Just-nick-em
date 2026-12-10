@@ -23,8 +23,23 @@ final class JneSettings {
         }
     }
     private static int capacity(String key,int defaultValue) {
-        Object value=luna(key,false);
-        if(value instanceof Integer && (Integer)value>0) return (Integer)value;
+        // LunaLib renders Int and Double fields with a mandatory slider.
+        // String fields have no slider; accept only positive whole numbers.
+        Object value=luna(key,true);
+        if(value instanceof String) {
+            String text=((String)value).trim();
+            if(text.matches("[0-9]+")) {
+                try {
+                    int parsed=Integer.parseInt(text);
+                    if(parsed>0) return parsed;
+                } catch(NumberFormatException ignored) { /* out of integer range */ }
+            }
+        } else if(value==null) {
+            // Preserve settings saved by 0.3.5 as JSON numbers on versions
+            // of LunaLib/JSON that do not coerce numeric values to strings.
+            Object legacy=luna(key,false);
+            if(legacy instanceof Integer && (Integer)legacy>0) return (Integer)legacy;
+        }
         SettingsAPI settings=Global.getSettings();
         int fallback=settings==null?defaultValue:settings.getInt(key);
         return fallback>0?fallback:defaultValue;

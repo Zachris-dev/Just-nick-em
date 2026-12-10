@@ -2,7 +2,7 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.5'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.6'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000
@@ -18,7 +18,8 @@ assert luna['jneDeploymentScope']['fieldType']=='Radio'
 assert luna['jneDeploymentScope']['defaultValue']=='Player controlled only'
 assert [x.strip() for x in luna['jneDeploymentScope']['secondaryValue'].split(',')]==['Player controlled only','Neutral or player controlled','Every valid target']
 for key in ('jneInfrastructureTransportCapacity','jneSolarTransportCapacity'):
-    assert luna[key]['fieldType']=='Int' and int(luna[key]['defaultValue'])==settings[key]
+    assert luna[key]['fieldType']=='String' and int(luna[key]['defaultValue'])==settings[key]
+    assert not luna[key]['minValue'] and not luna[key]['maxValue']
 assert luna['jneDisabledPayloadLossPercent']['fieldType']=='Int'
 assert int(luna['jneDisabledPayloadLossPercent']['defaultValue'])/100==settings['jneDisabledPayloadLossProbability']
 assert luna['jneDisabledPayloadLossPercent']['minValue']=='0' and luna['jneDisabledPayloadLossPercent']['maxValue']=='100'
