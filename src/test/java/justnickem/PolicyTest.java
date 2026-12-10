@@ -4,6 +4,11 @@ public class PolicyTest {
     static int checks;
     static void check(boolean b,String message){checks++; if(!b)throw new AssertionError(message);}
     public static void main(String[] args) {
+        for(String scope:new String[]{"all","neutral_or_player","player_only",null,"invalid"}) {
+            check(Policy.deploymentAllowed(scope,true,false),"player always allowed");
+            check(Policy.deploymentAllowed(scope,false,true)==("all".equals(scope)||"neutral_or_player".equals(scope)),"neutral scope "+scope);
+            check(Policy.deploymentAllowed(scope,false,false)=="all".equals(scope),"third-party scope "+scope);
+        }
         for(Payload p:Payload.values()) {
             if(p.solar()) continue;
             check(Policy.domain(p.domain)==p,"domain");

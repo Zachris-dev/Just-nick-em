@@ -17,6 +17,13 @@ public final class Policy {
     public static boolean canRecover(Payload p, boolean inhabited, boolean protectedTarget, boolean live) {
         return p!=null && !p.solar() && !inhabited && !protectedTarget && live;
     }
+    /** Deployment scope does not relax ordinary target or payload restrictions.
+     * Unknown and missing values use the restrictive default. */
+    public static boolean deploymentAllowed(String scope,boolean playerControlled,boolean neutral) {
+        if(scope!=null && "all".equalsIgnoreCase(scope.trim())) return true;
+        if(playerControlled) return true;
+        return scope!=null && "neutral_or_player".equalsIgnoreCase(scope.trim()) && neutral;
+    }
     public static boolean canDeploy(Payload expected, Payload carried, boolean protectedTarget, boolean live) {
         return expected!=null && !expected.solar() && expected==carried && !protectedTarget && live;
     }

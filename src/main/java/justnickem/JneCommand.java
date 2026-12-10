@@ -57,9 +57,28 @@ public final class JneCommand extends BaseCommandPlugin {
         return "Requires a non-flagship, unassigned transport with at least "+requiredCapacity(recoveryPayload(target))+
             " effective cargo capacity and no existing payload.";
     }
+    /** Planet ownership is determined by the colony, not the orbital component or system.
+     * Makeshift installations use their own faction. */
+    static boolean deploymentAllowed(SectorEntityToken target,String scope) {
+        if(target==null) return false;
+        PlanetAPI planet=JneSolar.planet(target);
+        if(planet!=null) {
+            MarketAPI market=planet.getMarket();
+            FactionAPI faction=market.getFaction();
+            boolean player=market.isInEconomy() && market.isPlayerOwned();
+            boolean neutral=!market.isInEconomy() && (faction==null || "neutral".equals(faction.getId()));
+            return Policy.deploymentAllowed(scope,player,neutral);
+        }
+        FactionAPI faction=target.getFaction();
+        String id=faction==null?null:faction.getId();
+        return Policy.deploymentAllowed(scope,"player".equals(id),"neutral".equals(id));
+    }
+    private boolean deploymentAllowed(SectorEntityToken target) {
+        return deploymentAllowed(target,Global.getSettings().getString("jneDeploymentScope"));
+    }
     private List<FleetMemberAPI> pool(SectorEntityToken target, boolean recover) {
         List<FleetMemberAPI> result=new ArrayList<FleetMemberAPI>();
-        if(!live(target)) return result;
+        if(!live(target) || !recover && !deploymentAllowed(target)) return result;
         PlanetAPI planet=JneSolar.planet(target);
         Payload wanted=recover?recoveryPayload(target):Policy.makeshift(target.getCustomEntityType());
         if(recover && !recoverable(target)) return result;
@@ -109,6 +128,7 @@ public final class JneCommand extends BaseCommandPlugin {
             return true;
         }
         if("describeDeployment".equals(action)) {
+            if(!deploymentAllowed(target)) return false;
             PlanetAPI p=JneSolar.planet(target);
             if(p!=null) {
                 if(!hasSolarPayload()) return false;
@@ -149,11 +169,11 @@ public final class JneCommand extends BaseCommandPlugin {
         }
         if("componentNoTransport".equals(action)) return JneSolar.component(target) && recoverable(target) && pool(target,true).isEmpty();
         if("planetRecoverable".equals(action)) return target instanceof PlanetAPI && recoverable(target);
-        if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload();
-        if("planetDeployBlocked".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && hasSolarPayload() && pool(target,false).isEmpty();
+        if("planetDeployable".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && deploymentAllowed(target) && hasSolarPayload();
+        if("planetDeployBlocked".equals(action)) return target instanceof PlanetAPI && JneSolar.planet(target)!=null && deploymentAllowed(target) && hasSolarPayload() && pool(target,false).isEmpty();
         if("explainSolarBlock".equals(action)) {
             PlanetAPI p=JneSolar.planet(target);
-            if(p==null || !pool(target,false).isEmpty()) return false;
+            if(p==null || !deploymentAllowed(target) || !pool(target,false).isEmpty()) return false;
             dialog.getOptionPanel().setEnabled("jne_deploy",false);
             dialog.getOptionPanel().setTooltip("jne_deploy",solarDeploymentExplanation(p));
             return true;
@@ -169,6 +189,7 @@ public final class JneCommand extends BaseCommandPlugin {
         if("deployable".equals(action)) return !(target instanceof PlanetAPI) && !pool(target,false).isEmpty();
         if(!"recover".equals(action) && !"deploy".equals(action)) return false;
         final boolean recover="recover".equals(action);
+        if(!recover && !deploymentAllowed(target)) return false;
         logFleet(action,target);
         List<FleetMemberAPI> choices=pool(target,recover);
         if(choices.isEmpty()) {
