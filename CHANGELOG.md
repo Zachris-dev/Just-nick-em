@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — center transport picker artwork
+- Set the scaled ship sprite pivot to its geometric center before rendering at the native selection button center; restore the original sprite state afterwards.
+- Align mod bars to a consistent inset at the tile's upper-right corner. No selection or gameplay changes.
+
 ## 0.3.1 — icon-only transport picker
 - Replace the icon plus text rows with a compact grid of native selectable ship-sized buttons.
 - Draw ship artwork with green S-mod and orange D-mod bars; move name, cargo, payload and counts into hover tooltips.
