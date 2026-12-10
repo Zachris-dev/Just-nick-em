@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Test the index, not a dirty working tree. Fail closed if full build inputs are missing.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+: "${JNE_GAME_CORE:?Set JNE_GAME_CORE to the absolute RC10 game-core path}"
+: "${JNE_LUNALIB_JAR:?Set JNE_LUNALIB_JAR to the absolute LunaLib.jar path}"
+case "$JNE_GAME_CORE" in /*|[A-Za-z]:/*) ;; *) echo "JNE_GAME_CORE must be absolute" >&2; exit 1;; esac
+case "$JNE_LUNALIB_JAR" in /*|[A-Za-z]:/*) ;; *) echo "JNE_LUNALIB_JAR must be absolute" >&2; exit 1;; esac
+if [[ ! -d "$JNE_GAME_CORE" || ! -f "$JNE_LUNALIB_JAR" ]]; then
+    echo "Missing RC10 or LunaLib build inputs; commit blocked." >&2
+    exit 1
+fi
+snapshot="$(mktemp -d)"
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+args=(--game-core "$JNE_GAME_CORE" --lunalib-jar "$JNE_LUNALIB_JAR")
+if [[ -n "${JNE_MARKET_CONDITIONS:-}" ]]; then
+    case "$JNE_MARKET_CONDITIONS" in /*|[A-Za-z]:/*) ;; *) echo "JNE_MARKET_CONDITIONS must be absolute" >&2; exit 1;; esac
+    args+=(--market-conditions "$JNE_MARKET_CONDITIONS")
+fi
+echo "Pre-commit: building and testing staged snapshot"
+(cd "$snapshot" && python3 tools/build.py "${args[@]}")
+echo "PASS: staged snapshot validated; commit permitted"

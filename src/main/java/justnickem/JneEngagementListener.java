@@ -13,6 +13,8 @@ import com.fs.starfarer.api.impl.campaign.DModManager;
 
 /** Invoked before FleetEncounterContext applies casualties and prepares recovery. */
 final class JneEngagementListener extends BaseCampaignEventListener {
+    // Transient result deduplication: the same engagement callback must not cause a
+    // second chance roll. Weak keys avoid retaining completed battle objects.
     private final Map<EngagementResultAPI,Boolean> seen=new WeakHashMap<>();
     private final Random random=new Random();
     JneEngagementListener() { super(false); }
