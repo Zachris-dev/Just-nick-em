@@ -55,7 +55,7 @@ If GitHub API/web commits cannot invoke the hook, create an isolated candidate b
 
 ## Continuous integration
 
-.github/workflows/test.yml runs quick policy checks first, then downloads official RC10 and LunaLib 2.1.0 for compilation, runs full tests and packages artifacts. Only successful main-branch pushes create private prereleases. Candidate branches and pull requests run the same validation but do not publish development releases. Require both policy and build checks on main if repository settings support protection. CI is after commit, not a substitute for the local hook.
+.github/workflows/test.yml runs quick policy checks first, then downloads official RC10 and LunaLib 2.1.0 for compilation, runs full tests and packages artifacts. Only successful main-branch pushes create private prereleases. Candidate branches and pull requests run the same validation but do not publish development releases. Require both policy and build checks on main if repository settings support protection. CI is after commit, not a substitute for the local hook. See [GitHub branch protection](BRANCH_PROTECTION.md) for administrator setup, required checks and contributor troubleshooting.
 
 ## In-game acceptance checklist
 

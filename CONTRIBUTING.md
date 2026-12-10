@@ -1,6 +1,6 @@
 # Contributing to Just Nick 'Em
 
-Read [architecture](docs/ARCHITECTURE.md) and [testing](docs/TESTING.md) before modifying code.
+Read [architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md) and [branch protection](docs/BRANCH_PROTECTION.md) before modifying code.
 
 ## Non-negotiable quality rule
 
@@ -23,4 +23,4 @@ GitHub API-created commits do not execute local hooks. If the agent cannot run t
 
 If a bad commit reaches main, identify the offending commit and last passing state. Prefer `git revert <sha>` (for a merge use the correct mainline parent after inspecting the history) on a rollback branch. Test the resulting tree with the same gates and merge the revert promptly. Do not rewrite shared history or reset unrelated work. If the regression affects a published release, mark it faulty and direct users to the last known good build; do not advertise a new release until checks pass. Preserve evidence and add a regression test before reintroducing the fix.
 
-The hooks and workflow are technical safeguards, not proof of server-side enforcement: the repository owner must enable branch protection/rulesets where supported. API tools and local configuration can bypass hooks if misused; do not do so.
+The hooks and workflow are technical safeguards, not proof of server-side enforcement: the repository owner must enable branch protection/rulesets where supported. API tools and local configuration can bypass hooks if misused; do not do so. See [branch protection setup and contributor workflow](docs/BRANCH_PROTECTION.md).
