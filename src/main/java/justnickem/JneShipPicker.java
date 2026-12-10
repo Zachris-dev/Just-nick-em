@@ -123,20 +123,24 @@ final class JneShipPicker implements CustomDialogDelegate, CustomUIPanelPlugin {
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_COLOR_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_TEXTURE_BIT);
         try {
             float scale=Math.min((w-18f)/sw,(h-24f)/sh);
-            sprite.setSize(sw*scale,sh*scale);
+            float drawWidth=sw*scale, drawHeight=sh*scale;
+            sprite.setSize(drawWidth,drawHeight);
+            // Ship sprites may have a zero or combat-specific pivot. renderAtCenter
+            // uses that pivot, so resizing alone does not center the artwork.
+            sprite.setCenter(drawWidth/2f,drawHeight/2f);
             sprite.setAngle(0f); sprite.setColor(Color.WHITE); sprite.setAlphaMult(alpha);
             sprite.setNormalBlend();
-            sprite.renderAtCenter(x+w/2f,y+h/2f-4f);
+            sprite.renderAtCenter(p.getCenterX(),p.getCenterY());
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
             int s=sCount(ship), d=DModManager.getNumDMods(ship.getVariant()), count=s+d;
             // Group S-mod and D-mod bars across the upper-right edge. Compress
             // spacing for unusual modded fleets rather than draw outside the tile.
-            float step=Math.min(5f,(w-12f)/Math.max(1,count));
+            float step=Math.min(5f,(w-16f)/Math.max(1,count));
             float barWidth=Math.min(3f,step*0.75f);
             for(int i=0;i<count;i++) {
-                float bx=x+w-5f-(count-i)*step, by=y+h-16f;
+                float bx=x+w-8f-barWidth-(count-1-i)*step, by=y+h-18f;
                 rect(bx-0.7f,by-0.7f,barWidth+1.4f,11.4f,new Color(12,18,22),alpha);
                 rect(bx,by,barWidth,10f,i<s?SMOD:DMOD,alpha);
             }

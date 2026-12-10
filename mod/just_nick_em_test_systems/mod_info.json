@@ -2,7 +2,7 @@
   "id": "just_nick_em_test_systems",
   "name": "Just Nick 'Em - Test Systems",
   "author": "Zachris-dev",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Development-only near-Core recovery and deployment ranges for Just Nick 'Em. Enable before creating a new campaign.",
   "gameVersion": "0.98.5a-RC10",
   "dependencies": [
