@@ -19,6 +19,8 @@ final class JneTransport {
     static boolean hasDestroyedMarker(ShipVariantAPI variant) {
         return hasMarker(variant,Policy.DESTROYED_INFRA)||hasMarker(variant,Policy.DESTROYED_SOLAR);
     }
+    // Fail closed on even malformed/suppressed markers: a damaged or ambiguous transport
+    // cannot load a second payload, and carried() separately rejects it for deployment.
     static boolean hasAnyMarker(ShipVariantAPI variant) {
         if(hasDestroyedMarker(variant)) return true;
         for(Payload p:Payload.values()) if(hasMarker(variant,p)) return true;
@@ -47,6 +49,8 @@ final class JneTransport {
     static void load(Policy.Transaction tx,FleetMemberAPI ship,Payload payload,Runnable refresh) {
         final ShipVariantAPI previous=ship.getVariant();
         if(hasAnyMarker(previous)) throw new IllegalStateException("Transport already has a payload marker");
+        // Do not mutate a possibly shared stock variant. REFIT prevents vanilla fleet
+        // synchronization from rebuilding it as a stock variant and dropping the marker.
         final ShipVariantAPI loaded=previous.clone();
         loaded.setSource(VariantSource.REFIT);
         loaded.addPermaMod(payload.marker,false);

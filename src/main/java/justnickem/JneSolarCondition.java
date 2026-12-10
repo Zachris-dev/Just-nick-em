@@ -11,6 +11,9 @@ import justnickem.Policy.Payload;
 /** Retains the native condition ID and raid objective. Untouched arrays behave exactly as vanilla. */
 public final class JneSolarCondition extends SolarArray {
     static final String TYPE_KEY = "$jne_solar_type";
+    // Track only suppressions introduced by this plugin; unapply must not clear a
+    // suppression already owned by another effect. Concurrent third-party changes are
+    // still a compatibility risk; these flags are not a global suppression registry.
     private boolean ownsHot, ownsLight;
     Payload subtype() {
         if(market==null) return null;

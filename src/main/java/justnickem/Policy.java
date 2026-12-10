@@ -1,4 +1,6 @@
 package justnickem;
+/** Pure, game-independent rules. Keep this layer free of Starsector and LunaLib APIs so
+ * policy tests can run without proprietary game binaries. */
 public final class Policy {
     private Policy() {}
     public enum Payload {
@@ -68,6 +70,9 @@ public final class Policy {
         return required>0 && cargo>=required && !flagship && !officer && !special && !loaded;
     }
     public interface Step { void run(); }
+    /** Compensation, not an engine/database transaction. Register undo before each step
+     * because the engine can throw after partially mutating state. Undo in reverse order;
+     * continue trying remaining steps even if a compensation fails. */
     public static final class Transaction {
         private final java.util.List<Step> undo=new java.util.ArrayList<Step>();
         public void step(Step action, Step rollback) { undo.add(rollback); action.run(); }
