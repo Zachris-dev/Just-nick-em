@@ -11,6 +11,9 @@ import com.fs.starfarer.api.impl.campaign.intel.misc.CommSnifferIntel;
 import com.fs.starfarer.api.util.Misc.Token;
 import justnickem.Policy.Payload;
 
+/** Rule-engine entry point: menu visibility, live eligibility, picker callbacks and relocation.
+ * The rule CSV supplies triggers; this class rechecks the same constraints at confirmation.
+ * A visible menu or an old picker result is never authority to mutate campaign state. */
 public final class JneCommand extends BaseCommandPlugin {
     private FleetDataAPI fleet() { return Global.getSector().getPlayerFleet().getFleetData(); }
     private boolean live(SectorEntityToken target) {
@@ -232,6 +235,9 @@ public final class JneCommand extends BaseCommandPlugin {
             Global.getLogger(JneCommand.class).info("JNE "+action+" at "+target.getId()+": "+JneTransport.describe(ship));
     }
     private void refresh(FleetMemberAPI ship) { ship.updateStats(); fleet().setSyncNeeded(); fleet().syncIfNeeded(); }
+    // Replace the entity, preserving position/orbit and destination faction. For recovery,
+    // verify the loaded variant before removing the source; for deployment, consume the ship.
+    // Equipment return happens after commit and is not covered by the compensation stack.
     private void relocate(final SectorEntityToken old,final FleetMemberAPI ship,final Payload payload,final boolean recover) {
         final LocationAPI loc=old.getContainingLocation();
         final ShipVariantAPI previous=ship.getVariant();
@@ -280,6 +286,8 @@ public final class JneCommand extends BaseCommandPlugin {
                 if(wing!=null && !wing.isEmpty() && !ship.getHullSpec().isBuiltInWing(i)) cargo.addFighters(wing,1);
             }
     }
+    // Solar arrays have a planet-local condition and several physical components. The
+    // same compensation stack covers their changes and the carrier variant/fleet changes.
     private void relocateSolar(final PlanetAPI planet,final FleetMemberAPI ship,final Payload payload,final boolean recover) {
         final ShipVariantAPI previous=ship.getVariant();
         final Policy.Transaction tx=new Policy.Transaction();

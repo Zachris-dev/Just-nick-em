@@ -7,6 +7,8 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.campaign.CampaignUIAPI.CoreUITradeMode;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+/** The permanent carrying marker is both the persistent payload record and the source
+ * of ship penalties. Cargo capacity alone is not proof of payload ownership. */
 public final class JnePayloadHullmod extends BaseHullMod {
     @Override public void applyEffectsBeforeShipCreation(ShipAPI.HullSize size, MutableShipStatsAPI stats, String id) {
         stats.getCargoMod().modifyMult(id,0f);
