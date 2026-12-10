@@ -20,5 +20,11 @@ if [[ -n "${JNE_MARKET_CONDITIONS:-}" ]]; then
     args+=(--market-conditions "$JNE_MARKET_CONDITIONS")
 fi
 echo "Pre-commit: building and testing staged snapshot"
-(cd "$snapshot" && python3 tools/build.py "${args[@]}")
+(
+    # Git sets repository-local environment variables when invoking hooks.
+    # Do not let nested Git commands in the tests touch the real repository.
+    unset $(git rev-parse --local-env-vars)
+    cd "$snapshot"
+    python3 tools/build.py "${args[@]}"
+)
 echo "PASS: staged snapshot validated; commit permitted"

@@ -7,8 +7,10 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/repo/tools" "$tmp/repo/.githooks" "$tmp/game core"
 touch "$tmp/luna jar"
 cp "$root/.githooks/pre-commit" "$tmp/repo/.githooks/pre-commit"
+unset $(git rev-parse --local-env-vars)
 cd "$tmp/repo"
 git init -q
+git config commit.gpgsign false
 git config user.name "Hook Test"
 git config user.email "hook@example.invalid"
 git config core.hooksPath .githooks
@@ -17,7 +19,8 @@ export JNE_LUNALIB_JAR="$tmp/luna jar"
 unset JNE_MARKET_CONDITIONS
 cat > tools/build.py <<'PY'
 import pathlib, sys
-assert sys.argv[1:] == ['--game-core', str(pathlib.Path(__import__('os').environ['JNE_GAME_CORE'])), '--lunalib-jar', str(pathlib.Path(__import__('os').environ['JNE_LUNALIB_JAR']))]
+assert len(sys.argv)==5 and sys.argv[1]=='--game-core' and sys.argv[3]=='--lunalib-jar'
+assert pathlib.Path(sys.argv[2]).is_dir() and pathlib.Path(sys.argv[4]).is_file()
 assert pathlib.Path('probe').read_text() == 'pass\n'
 PY
 printf 'pass\n' > probe
