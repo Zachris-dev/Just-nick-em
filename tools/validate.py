@@ -2,13 +2,26 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.4'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.5'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000
 assert 'jneGenerateTestSystems' not in settings and info['modPlugin']=='justnickem.JneModPlugin'
 assert settings['jneDisabledPayloadLossProbability']==0.65
 assert settings['jneDeploymentScope']=='player_only'
+assert not any(x['id']=='lunalib' for x in info.get('dependencies',[]))
+with (mod/'data/config/LunaSettings.csv').open() as f:
+    luna=list(csv.DictReader(f))
+assert len(luna)==4 and all(None not in row for row in luna)
+luna={row['fieldID']:row for row in luna}
+assert luna['jneDeploymentScope']['fieldType']=='Radio'
+assert luna['jneDeploymentScope']['defaultValue']=='Player controlled only'
+assert [x.strip() for x in luna['jneDeploymentScope']['secondaryValue'].split(',')]==['Player controlled only','Neutral or player controlled','Every valid target']
+for key in ('jneInfrastructureTransportCapacity','jneSolarTransportCapacity'):
+    assert luna[key]['fieldType']=='Int' and int(luna[key]['defaultValue'])==settings[key]
+assert luna['jneDisabledPayloadLossPercent']['fieldType']=='Int'
+assert int(luna['jneDisabledPayloadLossPercent']['defaultValue'])/100==settings['jneDisabledPayloadLossProbability']
+assert luna['jneDisabledPayloadLossPercent']['minValue']=='0' and luna['jneDisabledPayloadLossPercent']['maxValue']=='100'
 companion=json.loads((root/'mod/just_nick_em_test_systems/mod_info.json').read_text())
 assert companion['id']=='just_nick_em_test_systems'
 assert companion['gameVersion']==info['gameVersion'] and companion['version']==info['version']
