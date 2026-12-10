@@ -9,11 +9,13 @@ public final class LunaSettings {
     public static Integer getInt(String mod,String field) {
         if(fail) throw new IllegalStateException("test failure");
         if(!"just_nick_em".equals(mod)) throw new AssertionError(mod);
-        return (Integer)values.get(field);
+        Object value=values.get(field);
+        return value instanceof Integer?(Integer)value:null;
     }
     public static String getString(String mod,String field) {
         if(fail) throw new IllegalStateException("test failure");
         if(!"just_nick_em".equals(mod)) throw new AssertionError(mod);
-        return (String)values.get(field);
+        Object value=values.get(field);
+        return value instanceof String?(String)value:null;
     }
 }

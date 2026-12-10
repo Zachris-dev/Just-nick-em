@@ -1,5 +1,5 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
 jneDeploymentScope,Deployment scope,Radio,Player controlled only,"Player controlled only, Neutral or player controlled, Every valid target","Choose which otherwise valid installations and planets offer deployment or upgrades. Recovery is unaffected.",,,
-jneInfrastructureTransportCapacity,Infrastructure cargo requirement,Int,780,,Minimum effective cargo capacity for comm relays and sensor arrays and nav buoys.,1,100000,
-jneSolarTransportCapacity,Solar array cargo requirement,Int,2000,,Minimum effective cargo capacity for mirror and shade and mixed arrays.,1,100000,
+jneInfrastructureTransportCapacity,Infrastructure cargo requirement,String,780,,Minimum effective cargo capacity for comm relays and sensor arrays and nav buoys. Enter a positive whole number.,,,
+jneSolarTransportCapacity,Solar array cargo requirement,String,2000,,Minimum effective cargo capacity for mirror and shade and mixed arrays. Enter a positive whole number.,,,
 jneDisabledPayloadLossPercent,Disabled ship payload loss chance,Int,65,,Percentage chance of losing a carried payload when a ship is disabled. Destroyed ships always lose their payload.,0,100,
