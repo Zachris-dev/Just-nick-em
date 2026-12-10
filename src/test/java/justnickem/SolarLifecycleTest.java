@@ -531,6 +531,9 @@ public final class SolarLifecycleTest {
                 for(SectorEntityToken part:JneSolar.components(f.planet)) check(JneSolar.planet(part)==f.planet,"either mixed component finds parent");
                 f.raid(); f.verifyRemoved(true);
                 check(JneSolar.recoverable(f.planet,false)==null,"destroyed mixed not recoverable");
+                check(JneSolar.destroyed(f.planet),"destroyed array shown on planet");
+                for(SectorEntityToken part:JneSolar.components(f.planet))
+                    check(JneSolar.destroyed(part),"destroyed array shown on each remaining component");
             }
             Fixture farmOnly=new Fixture("farmland_rich");
             farmOnly.deploy(first);
@@ -546,7 +549,13 @@ public final class SolarLifecycleTest {
         check(original.suppressed.contains(Conditions.HOT)&&original.suppressed.contains(Conditions.POOR_LIGHT),"untouched vanilla behaviour");
         check(original.food.getModifiedValue()==2f,"vanilla food remains two");
         check(!JneSolar.deployable(original.planet,Payload.SHADE),"untouched Domain cannot be upgraded");
+        check(!JneSolar.destroyed(original.planet),"operational array not destroyed");
+        original.suppressed.add(Conditions.SOLAR_ARRAY);
+        check(!JneSolar.destroyed(original.planet),"suppressed array not destroyed");
+        original.suppressed.remove(Conditions.SOLAR_ARRAY);
         original.recover(); original.verifyRemoved(false);
+        check(!JneSolar.destroyed(original.planet),"no wreckage after recovery");
+        check(!JneSolar.destroyed(new Fixture(Conditions.HOT).planet),"planet without array not destroyed");
         Fixture existing=new Fixture(Conditions.HOT,Conditions.POOR_LIGHT,"farmland_rich");
         existing.suppressed.add(Conditions.HOT);
         existing.deploy(Payload.SHADE); existing.raid();

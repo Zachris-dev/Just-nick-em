@@ -59,6 +59,12 @@ final class JneSolar {
         return false;
     }
     static boolean active(MarketAPI m,String id) { return raw(m,id) && !m.isConditionSuppressed(id); }
+    /** A raid destroys the condition but leaves its physical orbital structures.
+     * Suppressed but still present conditions are not destroyed arrays. */
+    static boolean destroyed(SectorEntityToken target) {
+        PlanetAPI p=planet(target);
+        return p!=null && !raw(p.getMarket(),Conditions.SOLAR_ARRAY) && !components(p).isEmpty();
+    }
     static Payload recoverable(PlanetAPI p,boolean inhabited) {
         if(p==null) return null;
         Payload type=type(components(p));
