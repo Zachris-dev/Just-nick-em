@@ -2,7 +2,7 @@ import csv,json,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 mod=root/'mod'/'just_nick_em'
 info=json.loads((mod/'mod_info.json').read_text())
-assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.2'
+assert info['gameVersion']=='0.98.5a-RC10' and info['version']=='0.3.3'
 settings=json.loads((mod/'data/config/settings.json').read_text())
 assert settings['jneInfrastructureTransportCapacity']==780
 assert settings['jneSolarTransportCapacity']==2000
@@ -23,9 +23,11 @@ assert all('dmod' in r['tags'].replace(' ','').split(',') and 'damage' not in r[
 assert all(None not in r and r['hidden']=='TRUE' and r['hiddenEverywhere']=='FALSE' for r in rows)
 with (mod/'data/campaign/rules.csv').open() as f:
     rules=list(csv.DictReader(f))
-assert len(rules)==14 and all(None not in r for r in rules)
+assert len(rules)==17 and all(None not in r for r in rules)
 assert len({r['id'] for r in rules})==len(rules)
 assert {r['trigger'] for r in rules if 'componentRecoveryOption' in r['script']}=={'StellarMirrorOptions','StellarShadeOptions'}
+assert {r['trigger'] for r in rules if r['script']=='JneCommand destroyedArrayOption'}=={'PopulateOptions','StellarMirrorOptions','StellarShadeOptions'}
+assert all(r['conditions']=='JneCommand destroyedArray' and not r['options'] for r in rules if r['script']=='JneCommand destroyedArrayOption')
 assert all('%' not in r['short'] and r['desc']=='%s' for r in rows)
 assert len({r['sprite'] for r in intact})==6 and all(r['sprite'].startswith('graphics/icons/') for r in rows)
 for r in rules:

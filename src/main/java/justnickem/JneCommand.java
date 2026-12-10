@@ -129,6 +129,14 @@ public final class JneCommand extends BaseCommandPlugin {
             return true;
         }
         if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && !JneSolar.component(target) && recoverable(target);
+        if("destroyedArray".equals(action)) return JneSolar.destroyed(target);
+        if("destroyedArrayOption".equals(action)) {
+            if(!JneSolar.destroyed(target)) return false;
+            dialog.getOptionPanel().addOption("Destroyed array won't be loaded","jne_destroyed_array");
+            dialog.getOptionPanel().setEnabled("jne_destroyed_array",false);
+            dialog.getOptionPanel().setTooltip("jne_destroyed_array","Only a functioning solar array can be dismantled for transport. The remaining orbital structures are wreckage.");
+            return true;
+        }
         if("componentRecoverable".equals(action)) return JneSolar.component(target) && recoverable(target);
         if("componentRecoveryOption".equals(action)) {
             if(!JneSolar.component(target) || !recoverable(target)) return false;

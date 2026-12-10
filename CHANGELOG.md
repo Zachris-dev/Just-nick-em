@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — destroyed solar array feedback
+- Show disabled "Destroyed array won't be loaded" option when interacting with a planet or orbital component of a destroyed array.
+- Explain that only functioning arrays can be recovered. Keep deployment eligibility unchanged; do not mislabel suppressed arrays or empty orbits.
+
 ## 0.3.2 — center transport picker artwork
 - Set the scaled ship sprite pivot to its geometric center before rendering at the native selection button center; restore the original sprite state afterwards.
 - Align mod bars to a consistent inset at the tile's upper-right corner. No selection or gameplay changes.

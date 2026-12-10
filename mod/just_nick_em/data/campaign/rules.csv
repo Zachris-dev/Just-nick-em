@@ -20,3 +20,6 @@ JneCommand describeRecovery
 FireAll JneComponentDisableOptions",,,
 jne_componentHostile,JneComponentDisableOptions,"JneCommand componentRecoverable
 HostileFleetNearbyAndAware",SetEnabled jne_recover false,,,
+jne_planetDestroyedArray,PopulateOptions,JneCommand destroyedArray,JneCommand destroyedArrayOption,,,
+jne_mirrorDestroyedArray,StellarMirrorOptions,JneCommand destroyedArray,JneCommand destroyedArrayOption,,,
+jne_shadeDestroyedArray,StellarShadeOptions,JneCommand destroyedArray,JneCommand destroyedArrayOption,,,
