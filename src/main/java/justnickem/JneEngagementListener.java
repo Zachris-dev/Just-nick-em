@@ -18,7 +18,7 @@ final class JneEngagementListener extends BaseCampaignEventListener {
     JneEngagementListener() { super(false); }
     @Override public void reportPlayerEngagement(EngagementResultAPI result) {
         if(result==null || seen.put(result,Boolean.TRUE)!=null) return;
-        float probability=Global.getSettings().getFloat("jneDisabledPayloadLossProbability");
+        float probability=JneSettings.disabledLossProbability();
         process(result,probability,random::nextDouble,DModManager::setDHull,(ship,destroyed,lost)->{
             Global.getLogger(JneEngagementListener.class).info("JNE payload casualty: "+ship.getShipName()+
                 " ["+ship.getId()+"] destroyed="+destroyed+" payloadLost="+lost+" "+JneTransport.describe(ship));

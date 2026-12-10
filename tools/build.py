@@ -4,7 +4,9 @@ root=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--game-core',type=pathlib.Path,required=True)
 p.add_argument('--market-conditions',type=pathlib.Path,help='Vanilla RC10 data/campaign/market_conditions.csv; defaults to game-core/data/campaign or its parent')
+p.add_argument('--lunalib-jar',type=pathlib.Path,required=True,help='LunaLib.jar (compile only; never distributed)')
 a=p.parse_args()
+if not a.lunalib_jar.is_file(): raise SystemExit('LunaLib compile-only jar not found')
 jars=list(a.game_core.glob('*.jar'))+list(a.game_core.glob('**/*.jar'))
 jars=list(dict.fromkeys(jars))
 if not any(x.name=='starfarer.api.jar' for x in jars): raise SystemExit('starfarer.api.jar not found')
@@ -12,13 +14,19 @@ subprocess.run(['bash',str(root/'tools/test.sh')],check=True,cwd=root)
 classes=root/'build/classes'
 if classes.exists():shutil.rmtree(classes)
 classes.mkdir(parents=True)
-subprocess.run(['javac','--release','8','-cp',os.pathsep.join(map(str,jars)),'-d',str(classes)]+[str(x) for x in (root/'src/main/java').rglob('*.java')],check=True)
+subprocess.run(['javac','--release','8','-cp',os.pathsep.join(map(str,jars+[a.lunalib_jar])),'-d',str(classes)]+[str(x) for x in (root/'src/main/java').rglob('*.java')],check=True)
 # Exercise production solar code and the real raid class against stateful API doubles.
 test_classes=root/'build/api-test'
 test_classes.mkdir(parents=True,exist_ok=True)
 api_cp=os.pathsep.join([str(classes)]+[str(j) for j in jars])
-subprocess.run(['javac','--release','8','-cp',api_cp,'-d',str(test_classes),str(root/'src/test/java/justnickem/SolarLifecycleTest.java')],check=True)
+subprocess.run(['javac','--release','8','-cp',api_cp,'-d',str(test_classes),str(root/'src/test/java/justnickem/SolarLifecycleTest.java'),str(root/'src/test/java/justnickem/SettingsFallbackTest.java')],check=True)
 subprocess.run(['java','-cp',os.pathsep.join([str(test_classes),api_cp]),'justnickem.SolarLifecycleTest'],check=True)
+subprocess.run(['java','-cp',os.pathsep.join([str(test_classes),api_cp]),'justnickem.SettingsFallbackTest'],check=True)
+# Test optional linkage using an isolated double; never run it or the actual library on the standalone test classpath.
+luna_test_classes=root/'build/luna-test'
+luna_test_classes.mkdir(parents=True,exist_ok=True)
+subprocess.run(['javac','--release','8','-cp',os.pathsep.join([str(test_classes),api_cp]),'-d',str(luna_test_classes)]+[str(x) for x in (root/'src/test/luna/java').rglob('*.java')],check=True)
+subprocess.run(['java','-cp',os.pathsep.join([str(luna_test_classes),str(test_classes),api_cp]),'justnickem.LunaSettingsTest'],check=True)
 stage=root/'build/stage/just_nick_em'
 if stage.exists():shutil.rmtree(stage)
 shutil.copytree(root/'mod/just_nick_em',stage)
@@ -79,7 +87,7 @@ with hullmods.open('w',newline='',encoding='utf-8') as f:
 subprocess.run(['jar','cf',str(stage/'jars/just_nick_em.jar'),'-C',str(classes),'.'],check=True)
 shutil.copy2(root/'README.md',stage/'README.md')
 shutil.copy2(root/'LICENSE',stage/'LICENSE')
-out=root/'dist/just_nick_em-0.3.4_for_0.98.5a-RC10.zip'
+out=root/'dist/just_nick_em-0.3.5_for_0.98.5a-RC10.zip'
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(stage.rglob('*')):
@@ -88,6 +96,8 @@ with zipfile.ZipFile(out) as z:
     assert z.testzip() is None
     assert 'just_nick_em/mod_info.json' in z.namelist()
     assert 'just_nick_em/jars/just_nick_em.jar' in z.namelist()
+    assert 'just_nick_em/data/config/LunaSettings.csv' in z.namelist()
+    assert [n for n in z.namelist() if n.endswith('.jar')]==['just_nick_em/jars/just_nick_em.jar']
 print(out)
 
 # Separate test-system companion, with its own mod ID, plugin and jar.
@@ -103,7 +113,7 @@ shutil.copytree(root/'mod/just_nick_em_test_systems',companion)
 subprocess.run(['jar','cf',str(companion/'jars/just_nick_em_test_systems.jar'),'-C',str(companion_classes),'.'],check=True)
 shutil.copy2(root/'README.md',companion/'README.md')
 shutil.copy2(root/'LICENSE',companion/'LICENSE')
-test_out=out.with_name('just_nick_em_test_systems-0.3.4_for_0.98.5a-RC10.zip')
+test_out=out.with_name('just_nick_em_test_systems-0.3.5_for_0.98.5a-RC10.zip')
 with zipfile.ZipFile(test_out,'w',zipfile.ZIP_DEFLATED) as z:
     for f in sorted(companion.rglob('*')):
         if f.is_file(): z.write(f,f.relative_to(companion.parent))
@@ -115,5 +125,5 @@ with zipfile.ZipFile(test_out) as test:
     assert meta['dependencies'][0]['id']=='just_nick_em'
     assert 'just_nick_em_test_systems/jars/just_nick_em_test_systems.jar' in test.namelist()
 with zipfile.ZipFile(stage/'jars/just_nick_em.jar') as jar:
-    assert not any('TestSystems' in n for n in jar.namelist())
+    assert not any('TestSystems' in n or n.startswith('lunalib/') or n.endswith('Test.class') for n in jar.namelist())
 print(test_out)

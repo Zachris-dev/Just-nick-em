@@ -30,7 +30,7 @@ public final class JnePayloadHullmod extends BaseHullMod {
         }
         if(!p.solar()) {
             String name=p.label.toLowerCase(java.util.Locale.ROOT);
-            int capacity=Global.getSettings()==null?780:Global.getSettings().getInt("jneInfrastructureTransportCapacity");
+            int capacity=JneSettings.infrastructureCapacity();
             return "Recovering a Domain-era "+name+" requires a freighter with at least "+capacity+
                 " units of cargo capacity. Extensive structural cutting is necessary to move the equipment, which is too large for the cargo doors, rendering the vessel unsuitable for conventional cargo transport. The vessel is dismantled when the "+name+" is installed at its destination.";
         }

@@ -45,8 +45,8 @@ public final class JneCommand extends BaseCommandPlugin {
         return ship.getCaptain()!=null && !ship.getCaptain().isDefault();
     }
     private int requiredCapacity(Payload p) {
-        return Policy.requiredCapacity(p,Global.getSettings().getInt("jneInfrastructureTransportCapacity"),
-            Global.getSettings().getInt("jneSolarTransportCapacity"));
+        return Policy.requiredCapacity(p,JneSettings.infrastructureCapacity(),
+            JneSettings.solarCapacity());
     }
     // Package-visible so the RC10 API-double suite can exercise the exact production filter.
     boolean eligibleRecovery(FleetMemberAPI ship, Payload p) {
@@ -74,7 +74,7 @@ public final class JneCommand extends BaseCommandPlugin {
         return Policy.deploymentAllowed(scope,"player".equals(id),"neutral".equals(id));
     }
     private boolean deploymentAllowed(SectorEntityToken target) {
-        return deploymentAllowed(target,Global.getSettings().getString("jneDeploymentScope"));
+        return deploymentAllowed(target,JneSettings.deploymentScope());
     }
     private List<FleetMemberAPI> pool(SectorEntityToken target, boolean recover) {
         List<FleetMemberAPI> result=new ArrayList<FleetMemberAPI>();

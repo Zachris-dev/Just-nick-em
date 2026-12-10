@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 — optional LunaLib integration
+- Expose deployment scope, cargo thresholds and disabled payload loss percentage in Mod Settings.
+- Read Luna values only when enabled; otherwise use standalone settings.json. Invalid or absent values fall back per field. No runtime dependency or bundled library.
+
 ## 0.3.4 — deployment scope
 - Configurable player-only (default), neutral-or-player, or all-target deployment and upgrade scope.
 - Hide out-of-scope options and explanatory text; revalidate before confirming sacrifice. Recovery unaffected.
