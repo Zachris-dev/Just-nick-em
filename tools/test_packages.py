@@ -7,11 +7,11 @@ from check_packages import verify_archive
 
 def main():
     mod_id='just_nick_em'
-    version='0.3.7'
+    version='0.3.8'
     game='0.98.5a-RC10'
     metadata={'id':mod_id,'version':version,'gameVersion':game,'jars':['jars/just_nick_em.jar']}
     files={'mod_info.json':json.dumps(metadata),'jars/just_nick_em.jar':b'test',
-           'JustNickEm.version':json.dumps({'modVersion':{'major':0,'minor':3,'patch':7}}),
+           'JustNickEm.version':json.dumps({'modVersion':{'major':0,'minor':3,'patch':8}}),
            'data/config/version/version_files.csv':'version file\nJustNickEm.version\n'}
     with tempfile.TemporaryDirectory() as tmp:
         path=pathlib.Path(tmp)/f'{mod_id}-{version}_for_{game}.zip'

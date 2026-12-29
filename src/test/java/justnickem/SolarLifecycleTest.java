@@ -471,6 +471,42 @@ public final class SolarLifecycleTest {
             check(Math.abs(hull.computeEffective(10000f)-(type.solar()?5000f:8000f))<0.01f,"no penalty stacking "+type);
         }
     }
+    static void wanderingArrayChecks() {
+        for(String type:Arrays.asList("stellar_mirror","stellar_shade")) {
+            Fixture f=new Fixture(Conditions.HOT);
+            SectorEntityToken part=f.piece(type), nonPlanet=f.piece("unrelated");
+            check(!JneSolar.wandering(f.planet) && !JneSolar.wandering(f.star) &&
+                !JneSolar.wandering(nonPlanet) && !JneSolar.wandering(null),"only solar components can wander");
+            check(!JneSolar.wandering(part) && JneSolar.destroyed(part),"planetary wreckage is not wandering");
+            f.market.addCondition(Conditions.SOLAR_ARRAY);
+            check(!JneSolar.wandering(part) && !JneSolar.destroyed(part),"operational planetary array is not wandering");
+            f.suppressed.add(Conditions.SOLAR_ARRAY);
+            check(!JneSolar.wandering(part) && !JneSolar.destroyed(part),"suppressed planetary array is not wandering");
+            f.suppressed.remove(Conditions.SOLAR_ARRAY);
+            for(SectorEntityToken focus:Arrays.asList(null,f.star,nonPlanet,f.planet)) {
+                part.setCircularOrbitPointingDown(focus,0f,100f,100f);
+                boolean wandering=focus!=f.planet;
+                check(JneSolar.wandering(part)==wandering,"wandering classification "+type);
+                List<String> options=new ArrayList<>();
+                List<Object> disabled=new ArrayList<>();
+                OptionPanelAPI panel=proxy(OptionPanelAPI.class,(p,m,a)->{
+                    if(m.getName().equals("addOption")) {
+                        options.add((String)a[0]); options.add((String)a[1]);
+                    } else if(m.getName().equals("setEnabled") && Boolean.FALSE.equals(a[1])) disabled.add(a[0]);
+                    return zero(m.getReturnType());
+                });
+                InteractionDialogAPI dialog=proxy(InteractionDialogAPI.class,(p,m,a)->
+                    m.getName().equals("getOptionPanel")?panel:zero(m.getReturnType()));
+                check(JneCommand.wanderingArrayOption(dialog,part)==wandering,"wandering option eligibility "+type);
+                if(wandering) {
+                    check(!JneSolar.destroyed(part),"wanderer not planetary wreckage");
+                    check(options.equals(Arrays.asList("This array has wandered off and is too damaged to use",
+                        "jne_wandering_array")),"exact wandering option text and id");
+                    check(disabled.equals(Collections.singletonList("jne_wandering_array")),"wandering option disabled");
+                } else check(options.isEmpty() && disabled.isEmpty(),"no wandering option on planetary array");
+            }
+        }
+    }
     public static void main(String[] args) {
         // Vanilla raid constructor reads UI colors from Global settings.
         Global.setSettings(proxy(SettingsAPI.class,(p,m,a)->{
@@ -488,6 +524,7 @@ public final class SolarLifecycleTest {
         casualtyChecks(command);
         pickerSelectionChecks();
         deploymentScopeChecks();
+        wanderingArrayChecks();
         ShipVariantAPI emptyVariant=proxy(ShipVariantAPI.class,(p,m,a)->zero(m.getReturnType()));
         for(float cargo:new float[]{779f,780f,781f,799f,800f,900f,1500f,1999f,2000f,2500f}) {
             FleetMemberAPI transport=proxy(FleetMemberAPI.class,(p,m,a)->{

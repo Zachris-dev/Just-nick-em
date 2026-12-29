@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8 — wandering solar array feedback
+- Show the disabled option "This array has wandered off and is too damaged to use" when interacting with a stellar mirror or shade without a valid planetary parent.
+- Keep operational, suppressed and destroyed planetary arrays distinct; no recovery or deployment changes.
+
 ## 0.3.7 — version metadata and installation packaging
 - Register main mod version metadata for compatible version checkers; link to repository. Remote checks require public access.
 - Validate actual ZIP filenames and extraction to exactly one unversioned mod folder per archive before publishing. Regression tests reject malformed archive layouts.

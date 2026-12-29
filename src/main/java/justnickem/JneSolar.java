@@ -28,6 +28,10 @@ final class JneSolar {
         return !p.isStar() && p.getMarket()!=null && p.getContainingLocation() instanceof StarSystemAPI &&
             p.getContainingLocation().getEntityById(p.getId())==p ? p:null;
     }
+    /** Unattached components are not planetary wreckage: they have no valid planet to recover from. */
+    static boolean wandering(SectorEntityToken target) {
+        return component(target) && planet(target)==null;
+    }
     // Physical components belong to their actual orbital parent, not every planet in the
     // system. Both the condition and pieces must agree for recovery or completion.
     static List<SectorEntityToken> components(PlanetAPI p) {
