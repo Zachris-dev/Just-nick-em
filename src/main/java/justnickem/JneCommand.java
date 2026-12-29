@@ -117,6 +117,13 @@ public final class JneCommand extends BaseCommandPlugin {
         }
         return reasons.isEmpty()?"No eligible solar array transport.":String.join("\n",reasons);
     }
+    // Native component dialogs need a disabled option even when there is no planetary array.
+    static boolean wanderingArrayOption(InteractionDialogAPI dialog,SectorEntityToken target) {
+        if(!JneSolar.wandering(target)) return false;
+        dialog.getOptionPanel().addOption("This array has wandered off and is too damaged to use","jne_wandering_array");
+        dialog.getOptionPanel().setEnabled("jne_wandering_array",false);
+        return true;
+    }
     @Override public boolean execute(String ruleId, final InteractionDialogAPI dialog, List<Token> params, Map<String,MemoryAPI> memoryMap) {
         if(dialog==null || params.isEmpty() || Global.getSector().getPlayerFleet()==null) return false;
         final SectorEntityToken target=dialog.getInteractionTarget();
@@ -152,6 +159,8 @@ public final class JneCommand extends BaseCommandPlugin {
             return true;
         }
         if("recoverable".equals(action)) return !(target instanceof PlanetAPI) && !JneSolar.component(target) && recoverable(target);
+        if("wanderingArray".equals(action)) return JneSolar.wandering(target);
+        if("wanderingArrayOption".equals(action)) return wanderingArrayOption(dialog,target);
         if("destroyedArray".equals(action)) return JneSolar.destroyed(target);
         if("destroyedArrayOption".equals(action)) {
             if(!JneSolar.destroyed(target)) return false;

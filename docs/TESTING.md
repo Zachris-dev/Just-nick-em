@@ -66,7 +66,7 @@ Use backed-up saves and the separate companion test systems. Set deployment scop
 - Deploy all kinds; check ship sacrifice, equipment return, stable location, faction and orbit; verify solar subtype effects, completion, raid/destruction, wreckage feedback, replacement, moon clearance.
 - Exercise all deployment scopes for colonies and installations. Ineligible choices hidden; no stale picker can bypass revalidation.
 - Run combat with destroyed, disabled and surviving transports; inspect native recovery preview and penalties. Test restoration through the actual refit interface, including eligibility afterwards. Verify probability extremes via configuration.
-- Inspect the picker at different UI scales and with scrolling, long fleets and modded hulls; verify tooltips/Codex and S/D bars. Test direct mirror and shade interactions.
+- Inspect the picker at different UI scales and with scrolling, long fleets and modded hulls; verify tooltips/Codex and S/D bars. Test direct mirror and shade interactions, including the disabled wandering-array text for unattached pieces and the distinct destroyed-array option for planetary wreckage.
 - Launch with and without LunaLib; change each setting, including invalid cargo text and 0/100 percent loss. Check persistence on restart and fallback. Test extraction and launcher visibility.
 
 User testing has confirmed the basic recovery/deployment flow, casualty replacement/penalties, ship selection (adequate), destroyed-array feedback and LunaLib settings access. Full live restoration and persistence edge cases remain acceptance tasks; do not treat API-double passes as proof of those behaviors.
