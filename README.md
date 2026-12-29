@@ -8,11 +8,11 @@ Instead of manufacturing new Domain technology, you dismantle and relocate exist
 
 ## Download and installation
 
-**Current public build: 0.3.7 for Starsector 0.98.5a-RC10.**
+**For Starsector 0.98.5a-RC10.**
 
-[**Download Just Nick 'Em 0.3.7**](https://github.com/Zachris-dev/Just-nick-em/releases/download/v0.3.7-starsector-0.98.5a-RC10-e526a04/just_nick_em-0.3.7_for_0.98.5a-RC10.zip) · [Release history](https://github.com/Zachris-dev/Just-nick-em/releases)
+[**Download the latest public release**](https://github.com/Zachris-dev/Just-nick-em/releases/latest) · [Release history and prereleases](https://github.com/Zachris-dev/Just-nick-em/releases)
 
-1. Download the main mod ZIP, not the automatically generated source-code archive.
+1. Under Assets, download the `just_nick_em-<version>_for_0.98.5a-RC10.zip` file, not the automatically generated source-code archive.
 2. Extract it directly into Starsector's `mods` directory. The result should be `mods/just_nick_em/mod_info.json`.
 3. Enable **Just Nick 'Em** in the Starsector launcher.
 
@@ -45,7 +45,7 @@ Destroyed transports lose their payload. By default, a disabled transport has a 
 | Stellar shades | Counter Hot | +1 food |
 | Mixed (mirrors and shades) | Counter Hot and Poor Light | +2 food |
 
-Arrays can be deployed only where they provide a benefit. They do not counter Extreme Heat, Extreme Cold or Darkness. An existing player-deployed single-type array can be completed with its missing component if it provides an additional benefit. Destroyed arrays cannot be salvaged, but they can be replaced. Moons and planets without adequate orbital clearance are unsuitable deployment targets.
+Arrays can be deployed only where they provide a benefit. They do not counter Extreme Heat, Extreme Cold or Darkness. An existing player-deployed single-type array can be completed with its missing component if it provides an additional benefit. Destroyed planetary arrays cannot be salvaged, but they can be replaced. Wandering mirrors and shades with no valid planetary parent cannot be salvaged either. Moons and planets without adequate orbital clearance are unsuitable deployment targets.
 
 Untouched Domain arrays retain their vanilla effects; the table describes relocated installations.
 
@@ -78,7 +78,7 @@ The main mod supports compatible version checkers via its public version metadat
 
 ## Development and testing
 
-The [optional test-system companion](https://github.com/Zachris-dev/Just-nick-em/releases/download/v0.3.7-starsector-0.98.5a-RC10-e526a04/just_nick_em_test_systems-0.3.7_for_0.98.5a-RC10.zip) is for development and testing only. It is not needed for normal gameplay.
+The optional test-system companion (`just_nick_em_test_systems-<version>_for_0.98.5a-RC10.zip` in the same release's Assets) is for development and testing only. It is not needed for normal gameplay.
 
 Install it alongside the main mod and enable both before starting a **new campaign**. It adds JNE Recovery Range and JNE Deployment Range near Corvus, with test installations, surveyed planets and four recoverable Atlases. Set deployment scope to `neutral_or_player` or `all` for the neutral targets. Disabling the companion will not remove systems already generated in a save.
 
